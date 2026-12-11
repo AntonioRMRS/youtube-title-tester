@@ -1,0 +1,1798 @@
+<title>Title Tester</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Give a video URL, a transcript or title ideas; Claude scores every title on clarity, curiosity, keyword strength and length, writes ten more, picks a winner, and can suggest trending topics for the channel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: editorial · theme: Almanac (deal 1/3, seed youtube-title-tester-men-e029·08b07d49·2026-12-02·r0)
+ * nav: top bar, a wordmark and one note · signature: the scores sheet, one row set in magenta · states: empty, loading, error, full
+ * axes: mid/grotesk-sans/chromatic-magenta · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, a per-title score bar was cut; the mono figures and the one magenta row carry the ranking */
+/* Hallmark · finish-review: subagent · 8 findings · 8 resolved · gap: none (v1); v2 adds URL fetch, transcript, topics view */
+/* Layout: a two-column workbench, the brief on the left, the printed sheet on the right; stacks under 100rem */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --container: 1200px; --gutter: 48px; --gap-columns: 40px;
+  --z-toast: 500;
+  --color-paper: oklch(84% 0.012 245); --color-paper-2: oklch(81% 0.012 245); --color-paper-3: oklch(77% 0.012 245);
+  --color-ink: oklch(16% 0.020 245); --color-ink-2: oklch(24% 0.018 245); --color-muted: oklch(34% 0.016 245);
+  --color-rule: oklch(73% 0.013 240); --color-rule-2: oklch(32% 0.018 240);
+  --color-accent: oklch(45% 0.180 350); --color-accent-2: oklch(37% 0.160 350); --color-accent-text: oklch(37% 0.160 350); --color-accent-ink: oklch(97% 0.006 245); --color-focus: oklch(46% 0.190 350);
+  --color-accent-wash: oklch(45% 0.180 350 / 0.08);
+  --color-sheet: oklch(93.5% 0.008 245); --color-sheet-2: oklch(90% 0.009 245);
+  --color-error: oklch(38% 0.150 27); --color-success: oklch(42% 0.110 150);
+  --font-display: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Newsreader", ui-serif, Georgia, serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --radius-pill: 2px; --rule-hair: 1px; --rule-bar: 2px;
+  --tracking-display: -0.02em; --display-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-paper: oklch(19% 0.016 245); --color-paper-2: oklch(23% 0.015 245); --color-paper-3: oklch(27% 0.015 245);
+    --color-ink: oklch(93% 0.008 245); --color-ink-2: oklch(86% 0.010 245); --color-muted: oklch(70% 0.012 245);
+    --color-rule: oklch(34% 0.014 240); --color-rule-2: oklch(72% 0.012 240);
+    --color-accent: oklch(63% 0.170 350); --color-accent-2: oklch(69% 0.160 350); --color-accent-text: oklch(74% 0.160 350); --color-accent-ink: oklch(14% 0.020 245); --color-focus: oklch(70% 0.180 350);
+    --color-accent-wash: oklch(63% 0.170 350 / 0.12);
+    --color-sheet: oklch(24% 0.012 245); --color-sheet-2: oklch(28% 0.012 245);
+    --color-error: oklch(74% 0.150 27); --color-success: oklch(74% 0.120 150);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(19% 0.016 245); --color-paper-2: oklch(23% 0.015 245); --color-paper-3: oklch(27% 0.015 245);
+  --color-ink: oklch(93% 0.008 245); --color-ink-2: oklch(86% 0.010 245); --color-muted: oklch(70% 0.012 245);
+  --color-rule: oklch(34% 0.014 240); --color-rule-2: oklch(72% 0.012 240);
+  --color-accent: oklch(63% 0.170 350); --color-accent-2: oklch(69% 0.160 350); --color-accent-text: oklch(74% 0.160 350); --color-accent-ink: oklch(14% 0.020 245); --color-focus: oklch(70% 0.180 350);
+  --color-accent-wash: oklch(63% 0.170 350 / 0.12);
+  --color-sheet: oklch(24% 0.012 245); --color-sheet-2: oklch(28% 0.012 245);
+  --color-error: oklch(74% 0.150 27); --color-success: oklch(74% 0.120 150);
+}
+
+/* base */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); }
+body { margin: 0; min-height: 100%; background: var(--color-paper); color: var(--color-ink-2); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: var(--color-ink); text-decoration-color: var(--color-accent); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); color: var(--color-ink); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { max-width: 20ch; font-size: var(--text-display); }
+h2 { max-width: 30ch; font-size: var(--text-section); }
+h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+button, input, select, textarea { font: inherit; }
+[hidden] { display: none !important; }
+.num { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+
+/* shell */
+.skip { position: absolute; left: var(--space-md); top: calc(-1 * var(--space-3xl)); z-index: var(--z-toast); padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-paper); font-family: var(--font-display); }
+.skip:focus-visible { top: var(--space-md); }
+.bar { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.bar__in, .main { width: 100%; max-width: var(--container); margin-inline: auto; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
+.bar__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 60px; }
+.wordmark { display: inline-flex; align-items: baseline; font: 600 var(--text-lg)/1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-ink); text-decoration: none; }
+.wordmark:hover { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; }
+.bar__note { font-size: var(--text-sm); color: var(--color-muted); }
+.main { padding-block: var(--space-xl) var(--space-2xl); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-xl) var(--gap-columns); align-items: start; }
+
+/* the brief */
+.brief { display: grid; gap: var(--space-lg); min-width: 0; }
+.brief__intro { display: grid; gap: var(--space-sm); }
+.brief__lead { max-width: 44ch; color: var(--color-ink-2); }
+.form { display: grid; gap: var(--space-md); }
+.field { display: grid; gap: var(--space-2xs); }
+.field label, .seg legend { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.field label small { font-weight: 400; }
+.field textarea, .field input[type="url"], .field input[type="text"] { width: 100%; min-width: 0; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-sheet); color: var(--color-ink); line-height: 1.5; outline: 2px solid transparent; outline-offset: -3px; }
+.field input[type="url"], .field input[type="text"] { min-height: 40px; padding-block: 0; }
+.field textarea { resize: vertical; }
+.field :is(textarea, input):focus-visible { outline-color: var(--color-focus); }
+.field :is(textarea, input)[aria-invalid="true"] { border-color: var(--color-error); }
+.field :is(textarea, input)::placeholder { color: var(--color-muted); opacity: 1; }
+.field :is(textarea, input):disabled { opacity: 0.55; cursor: not-allowed; }
+.urlrow { display: flex; gap: var(--space-xs); }
+.urlrow input { flex: 1; }
+.field__note { min-height: 1lh; font-size: var(--text-sm); color: var(--color-muted); }
+.field__note[data-tone="error"] { color: var(--color-error); }
+.field__note[data-tone="success"] { color: var(--color-success); }
+.field__note[data-tone="busy"] { color: var(--color-accent-text); }
+.seg { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2xs); min-width: 0; }
+.seg__row { display: flex; flex-wrap: wrap; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); margin-left: -1px; background: var(--color-sheet); color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-display); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.seg__row label:first-of-type { margin-left: 0; border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.seg__row label:last-of-type { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.seg label:hover { background: var(--color-sheet-2); }
+.seg input:checked + label { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); position: relative; z-index: 1; }
+.seg input:focus-visible + label { outline: 2px solid var(--color-focus); outline-offset: 2px; position: relative; z-index: 2; }
+.seg input:disabled + label { opacity: 0.55; cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-display); white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.btn:hover { background: var(--color-paper-2); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.btn--primary:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); }
+.btn--text { border-color: transparent; color: var(--color-muted); padding-inline: var(--space-sm); }
+.btn--text:hover { color: var(--color-ink); background: transparent; }
+.btn--small { min-height: 40px; padding-inline: var(--space-md); border-color: var(--color-rule-2); }
+.help { min-height: 1lh; font-size: var(--text-sm); color: var(--color-muted); }
+.help[data-tone="error"] { color: var(--color-error); }
+.cal { display: grid; gap: var(--space-md); }
+.cal__lead { max-width: 64ch; color: var(--color-ink-2); }
+.cal__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.cal__controls label { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.cal__controls select { min-height: 40px; padding: 0 var(--space-md) 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-sheet); color: var(--color-ink); font: inherit; }
+.cal__controls select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cal__status { font-size: var(--text-sm); color: var(--color-muted); }
+.cal__status[data-tone="busy"] { color: var(--color-accent-text); }
+.cal__status[data-tone="error"] { color: var(--color-error); }
+.cal__note { font-size: var(--text-sm); color: var(--color-muted); max-width: 64ch; }
+.rounds { width: 100%; max-width: 44rem; border-collapse: collapse; margin-bottom: var(--space-xs); }
+.rounds th { padding: 0 var(--space-xs) var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); text-align: left; }
+.rounds td { padding: var(--space-2xs) var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); color: var(--color-ink-2); }
+.rounds tbody tr:first-child td { border-top: 0; }
+.rounds th:first-child, .rounds td:first-child { padding-left: 0; }
+.rounds .num { text-align: right; }
+.rounds td.num { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+.picks { list-style: none; margin: 0; padding: 0; display: grid; }
+.picks li { border-top: var(--rule-hair) solid var(--color-rule); }
+.picks li:first-child { border-top: 0; }
+.picks label { display: flex; gap: var(--space-sm); align-items: flex-start; padding: var(--space-xs) 0; cursor: pointer; color: var(--color-ink); }
+.picks input { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.25em; accent-color: var(--color-accent); }
+.picks input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.picks input:disabled { cursor: default; }
+.picks li.is-picked label { color: var(--color-accent-text); font-weight: 500; }
+.picks__meta { display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-sm); margin-top: var(--space-3xs); font: 400 var(--text-xs)/1.3 var(--font-body); color: var(--color-muted); }
+.picks__meta .hit { color: var(--color-success); }
+.picks__meta .miss { color: var(--color-error); }
+.cal__profile { display: grid; gap: var(--space-xs); padding-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-rule-2); }
+.cal__profile textarea { width: 100%; min-width: 0; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-sheet); color: var(--color-ink); font: inherit; line-height: 1.5; resize: vertical; outline: 2px solid transparent; outline-offset: -3px; }
+.cal__profile textarea:focus-visible { outline-color: var(--color-focus); }
+.more { display: grid; gap: var(--space-sm); }
+.more summary { cursor: pointer; list-style: none; font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: "+ "; }
+.more[open] summary::before { content: "– "; }
+.more summary:hover { color: var(--color-ink); }
+.more summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.candidate__tag.is-close { color: var(--color-muted); }
+.taste { display: inline-flex; gap: var(--space-3xs); }
+.taste button { min-height: 26px; padding: 0 var(--space-xs); border: var(--rule-hair) solid transparent; border-radius: var(--radius-pill); background: transparent; color: var(--color-muted); font: 500 var(--text-xs)/1 var(--font-display); cursor: pointer; transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
+.taste button:hover { color: var(--color-ink); border-color: var(--color-rule-2); }
+.taste button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.taste button:disabled { opacity: 0.55; cursor: progress; }
+.taste button[aria-pressed="true"] { color: var(--color-accent-text); border-color: var(--color-accent); }
+.taste button.is-no[aria-pressed="true"] { color: var(--color-error); border-color: var(--color-error); }
+.help[data-tone="success"] { color: var(--color-success); }
+.rubric { margin: 0; padding-top: var(--space-xs); display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-md); row-gap: var(--space-xs); font-size: var(--text-sm); }
+.rubric dt { font-weight: 500; color: var(--color-ink); }
+.rubric dd { margin: 0; color: var(--color-ink-2); max-width: 48ch; }
+.rubric dd b { font-weight: 500; color: var(--color-error); }
+
+/* the sheet */
+.sheet { min-width: 0; background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-ink); padding: var(--space-lg) var(--space-lg) var(--space-md); display: grid; gap: var(--space-md); }
+.sheet__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.sheet__head h2 { font-size: var(--text-xl); }
+.sheet__meta { font-size: var(--text-sm); color: var(--color-muted); }
+.sheet__meta[data-tone="error"] { color: var(--color-error); }
+.sheet__meta[data-tone="busy"] { color: var(--color-accent-text); }
+.tablewrap { min-width: 0; overflow-x: auto; }
+.scores, .topics { width: 100%; border-collapse: collapse; }
+.scores th, .topics th { padding: 0 var(--space-xs) var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); text-align: left; vertical-align: bottom; }
+.scores { table-layout: fixed; }
+.scores th.num { width: 4.6rem; font-size: var(--text-xs); }
+.scores tr.why-row td { border-top: 0; padding-top: 0; }
+.scores tbody tr:first-child td { border-top: 0; }
+.scores td.num.is-under { color: var(--color-error); }
+.sheet__subject { font-size: var(--text-sm); color: var(--color-ink-2); max-width: 80ch; }
+.candidate__meta .flag { color: var(--color-error); }
+.candidate__why { font-size: var(--text-sm); line-height: 1.45; color: var(--color-ink-2); max-width: 70ch; }
+.candidate__why q { font-style: italic; color: var(--color-muted); }
+.candidate__why .flag { color: var(--color-error); }
+tr.is-rejected .candidate__text { color: var(--color-muted); }
+tr.is-rejected td.num { color: var(--color-muted); }
+.bar-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); padding-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.scores th.num, .scores td.num { text-align: right; }
+.scores th:first-child, .scores td:first-child, .topics th:first-child, .topics td:first-child { padding-left: 0; }
+.scores th:last-child, .scores td:last-child, .topics th:last-child, .topics td:last-child { padding-right: 0; }
+.scores td, .topics td { padding: var(--space-sm) var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+.scores tbody tr:first-child td, .topics tbody tr:first-child td { border-top: 0; }
+.scores td.num { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; color: var(--color-ink-2); white-space: nowrap; }
+.scores td.num.is-overall { font-weight: 500; color: var(--color-ink); }
+.scores td.num.is-empty { color: var(--color-muted); }
+.candidate { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.candidate__body { flex: 1; min-width: 0; }
+.candidate__text { color: var(--color-ink); overflow-wrap: anywhere; }
+.candidate__meta { display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-sm); margin-top: var(--space-3xs); font: 400 var(--text-xs)/1.3 var(--font-body); color: var(--color-muted); }
+.candidate__meta .is-yours { font-weight: 500; }
+.candidate__tag { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-accent-text); }
+.chars { display: grid; justify-items: end; }
+.chars .flag { font: 400 var(--text-xs)/1.3 var(--font-body); color: var(--color-error); text-align: right; }
+.chars.is-over .count { color: var(--color-error); font-weight: 500; }
+tr.is-winner td { background: var(--color-accent-wash); }
+tr.is-winner .candidate__text { color: var(--color-accent-text); font-weight: 500; }
+tr.is-winner td.num.is-overall { color: var(--color-accent-text); }
+tr.is-winner td:first-child { box-shadow: inset var(--rule-bar) 0 0 var(--color-accent); padding-left: var(--space-xs); }
+.copy { position: relative; flex: none; min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font: 500 var(--text-xs)/1 var(--font-display); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.copy::before { content: ""; position: absolute; inset: -6px; }
+.copy:hover { background: var(--color-sheet-2); }
+.copy:active { background: var(--color-paper-2); }
+.copy:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.copy:disabled { opacity: 0.55; cursor: not-allowed; }
+.copy[data-state="done"] { color: var(--color-success); border-color: var(--color-success); }
+.copy[data-state="fail"] { color: var(--color-error); border-color: var(--color-error); }
+.skeleton { display: block; height: 0.9em; margin-block: 0.3em; background: var(--color-sheet-2); border-radius: var(--radius-pill); }
+.skeleton.is-wide { width: 80%; }
+.skeleton.is-num { width: 2.2em; margin-left: auto; }
+.empty { padding: var(--space-xs) 0 var(--space-sm); display: grid; gap: var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
+.empty > p { max-width: 56ch; }
+.verdict { padding-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-rule-2); display: grid; gap: var(--space-xs); }
+.verdict__title { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.verdict__text { flex: 1; min-width: 0; font: 600 var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-ink); overflow-wrap: break-word; text-wrap: balance; }
+.verdict__why { max-width: 60ch; color: var(--color-ink-2); }
+.rewrites { padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-xs); }
+.rewrites ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.rewrites li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-md); align-items: start; padding-block: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); }
+.rewrites li:first-child { border-top: 0; }
+.rewrite__text { color: var(--color-ink); font-weight: 500; overflow-wrap: anywhere; }
+.rewrite__meta { grid-column: 1; display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.rewrite__meta .num { color: var(--color-ink-2); }
+.rewrite__meta .flag { color: var(--color-error); }
+.rewrites .copy { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+.topics th:first-child { width: 38%; }
+.topic__name { color: var(--color-ink); font-weight: 500; overflow-wrap: anywhere; }
+.topic__title { display: flex; align-items: flex-start; gap: var(--space-sm); margin-top: var(--space-2xs); }
+.topic__title p { flex: 1; min-width: 0; color: var(--color-ink-2); overflow-wrap: anywhere; }
+.topic__chars { font: 400 var(--text-xs)/1.3 var(--font-body); color: var(--color-muted); margin-top: var(--space-3xs); }
+.topic__chars .over { color: var(--color-error); }
+.topics td.prose { color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.5; }
+.sheet__foot { padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); color: var(--color-muted); max-width: none; }
+
+@media (min-width: 100rem) { :root { --container: 1400px; } }
+@media (max-width: 100rem) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .brief { max-width: 44rem; }
+}
+@media (max-width: 60rem) {
+  :root { --gutter: 24px; }
+  .bar__note { display: none; }
+}
+@media (max-width: 40rem) {
+  :root { --gutter: 16px; }
+  .sheet { padding-inline: var(--space-md); }
+  .urlrow { flex-wrap: wrap; }
+  .urlrow input { flex-basis: 100%; }
+  .scores thead, .topics thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scores, .scores tbody, .scores tr, .scores td, .topics, .topics tbody, .topics tr, .topics td { display: block; }
+  .scores tr, .topics tr { padding-block: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); }
+  .scores tbody tr:first-child, .topics tbody tr:first-child { border-top: 0; }
+  .scores td, .topics td { border-top: 0; padding: 0; }
+  .scores td.title-td { margin-bottom: var(--space-xs); }
+  .candidate { min-width: 0; }
+  .scores tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs) var(--space-xs); }
+  .scores td.title-td { grid-column: 1 / -1; order: -2; }
+  .scores tr.why-row { padding-top: 0; border-top: 0; display: block; }
+  .scores td.num.is-overall { order: -1; }
+  .scores td.num { text-align: left; white-space: normal; }
+  .scores th.num { width: auto; }
+  .chars .flag { text-align: left; }
+  .scores td.num::before, .topics td.prose::before { content: attr(data-label); display: block; font: 500 var(--text-xs)/1.3 var(--font-body); color: var(--color-muted); }
+  .topics td.prose { margin-top: var(--space-xs); }
+  .chars { justify-items: start; }
+  .skeleton.is-num { margin-left: 0; }
+  tr.is-winner td:first-child { box-shadow: none; padding-left: 0; }
+  tr.is-winner td { background: transparent; }
+  tr.is-winner { background: var(--color-accent-wash); padding-inline: var(--space-xs); }
+  .rewrites li { grid-template-columns: minmax(0, 1fr); }
+  .rewrites .copy { grid-column: 1; grid-row: auto; justify-self: start; }
+  .rubric { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2xs); }
+  .rubric dd { margin-bottom: var(--space-xs); }
+}
+</style>
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="bar__in">
+    <a class="wordmark" href="#main">Title Tester</a>
+    <p class="bar__note">Scored by Claude on your own account. Only the prompt leaves this browser.</p>
+  </div>
+</header>
+
+<main id="main" class="main">
+  <section class="brief" aria-labelledby="brief-h">
+    <div class="brief__intro">
+      <h1 id="brief-h">Which title wins on <span id="h1-channel">Real Men Real Style</span>?</h1>
+      <p class="brief__lead">Paste a video link. Claude reads the transcript, writes 25 titles, judges each one against the first 30 seconds, and ranks the best ten with the winner called out. Rate a title and the next run learns from it; calibrate your taste and it learns faster.</p>
+    </div>
+    <form class="form" id="form" novalidate>
+      <fieldset class="seg">
+        <legend>Channel</legend>
+        <div class="seg__row">
+          <input type="radio" name="channel" id="ch-rmrs" value="rmrs" checked>
+          <label for="ch-rmrs">Real Men Real Style</label>
+          <input type="radio" name="channel" id="ch-scenteno" value="scenteno">
+          <label for="ch-scenteno">Scenteno</label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="url">Video link <small>(paste it and the run starts)</small></label>
+        <input id="url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…">
+        <p class="field__note" id="url-note" aria-live="polite"></p>
+      </div>
+      <details class="more" id="more">
+        <summary>Paste a transcript or your own titles instead</summary>
+        <div class="field">
+          <label for="transcript">Transcript <small>(filled from the link, or paste from YouTube’s Show transcript)</small></label>
+          <textarea id="transcript" name="transcript" rows="5" autocomplete="off" spellcheck="false" placeholder="0:00 So, back in 1798…"></textarea>
+        </div>
+        <div class="field">
+          <label for="titles">Your title ideas, one per line <small>(scored in the same table)</small></label>
+          <textarea id="titles" name="titles" rows="4" autocomplete="off" spellcheck="true" placeholder="10 Clothes Every Man Needs (Budget Capsule Wardrobe)"></textarea>
+        </div>
+        <div class="field">
+          <label for="topic">Topic in a line <small>(used only when there is no transcript)</small></label>
+          <input id="topic" name="topic" type="text" autocomplete="off" spellcheck="true" placeholder="How to build a 10-piece capsule wardrobe on a budget">
+        </div>
+      </details>
+      <div class="actions">
+        <button class="btn btn--primary" type="submit" id="run">Make titles</button>
+        <button class="btn" type="button" id="topics-btn">Suggest 10 topics</button>
+        <button class="btn" type="button" id="calibrate-btn">Calibrate my taste</button>
+        <button class="btn" type="button" id="stop" hidden>Stop</button>
+        <button class="btn btn--text" type="button" id="clear">Clear</button>
+      </div>
+      <p class="help" id="help" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="sheet" aria-labelledby="sheet-h">
+    <div class="sheet__head">
+      <h2 id="sheet-h">Titles</h2>
+      <p class="sheet__meta" id="meta" role="status" tabindex="-1">Nothing scored yet</p>
+    </div>
+    <p class="sheet__subject" id="subject" hidden></p>
+
+    <div id="view-titles">
+      <div class="tablewrap">
+        <table class="scores" id="table">
+          <thead>
+            <tr>
+              <th scope="col">Title</th>
+              <th scope="col" class="num">Clarity</th>
+              <th scope="col" class="num">Curiosity</th>
+              <th scope="col" class="num">Congruence</th>
+              <th scope="col" class="num">Emotion</th>
+              <th scope="col" class="num">Promise</th>
+              <th scope="col" class="num">Fit</th>
+              <th scope="col" class="num">Overall</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="bar-line" id="bar-line" hidden>
+        <span id="bar-text"></span>
+        <button class="btn btn--small" type="button" id="bar-toggle"></button>
+      </div>
+      <div class="empty" id="empty">
+        <p>Claude drafts 25 titles from the video, then a second, separate pass judges them and your own on six criteria. The ten strongest are ranked here with the judge’s reason and the opening line that pays each one off. 85 is the bar to publish without a change; titles under it still show, marked. Like or No on any title teaches the next run.</p>
+        <dl class="rubric" aria-label="How each title is scored">
+          <dt>Clarity</dt><dd>A man reading only the title knows exactly what he gets. Must clear 85.</dd>
+          <dt>Congruence</dt><dd>The promise is the video’s real subject, and the first 30 seconds pay it off. Must clear 85.</dd>
+          <dt>Curiosity</dt><dd>A question only the click can answer, with a stake the video honestly meets.</dd>
+          <dt>Emotion</dt><dd>Fear of looking bad, or status and respect. A flat informational title scores low.</dd>
+          <dt>Promise</dt><dd>A concrete outcome, number or scenario rather than a theme.</dd>
+          <dt>Fit</dt><dd>Written in this channel’s audience’s words, no jargon or teen energy.</dd>
+          <dt>Flags</dt><dd><b>Over 60 characters is cut off on mobile.</b> A title with no search term up front is flagged too. Neither is scored.</dd>
+        </dl>
+      </div>
+      <div class="verdict" id="verdict" hidden>
+        <h3 id="verdict-h">Winner</h3>
+        <div class="verdict__title">
+          <p class="verdict__text" id="winner-text"></p>
+          <button class="copy" type="button" id="winner-copy">Copy</button>
+        </div>
+        <p class="verdict__why" id="winner-why"></p>
+      </div>
+      <div class="rewrites" id="rewrites" hidden>
+        <h3>Two rewrites of the top title</h3>
+        <ol id="rewrite-list"></ol>
+      </div>
+    </div>
+
+    <div id="view-topics" hidden>
+      <div class="tablewrap">
+        <table class="topics" id="topics-table">
+          <thead>
+            <tr>
+              <th scope="col">Topic and a working title</th>
+              <th scope="col">Why now</th>
+              <th scope="col">Evidence</th>
+            </tr>
+          </thead>
+          <tbody id="topic-rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="topics-empty">
+        <p>Ten topics drawn from what the channel published lately, what has done best, and what is getting the most views on YouTube this month for the audience’s search terms. Each comes with a working title and the evidence behind it.</p>
+      </div>
+    </div>
+
+    <div id="view-calibrate" hidden>
+      <div class="cal">
+        <p class="cal__lead">Each round shows breakout titles from across YouTube, blind: no scores, no channel names. Tick every one you would publish or click. Claude predicts your picks before you make them, so the hit rate says whether it has your taste yet. After each round it rewrites your taste profile, you edit it, and every title run obeys it.</p>
+        <div class="cal__controls">
+          <label for="cal-size">Titles per round</label>
+          <select id="cal-size">
+            <option value="40" selected>40</option>
+            <option value="30">30</option>
+            <option value="20">20</option>
+          </select>
+          <button class="btn btn--primary" type="button" id="cal-start">Start a round</button>
+          <span class="cal__status" id="cal-status" aria-live="polite"></span>
+        </div>
+        <div id="cal-scores" hidden>
+          <table class="rounds" aria-label="Rounds so far">
+            <thead>
+              <tr>
+                <th scope="col">Round</th>
+                <th scope="col" class="num">Titles</th>
+                <th scope="col" class="num">You picked</th>
+                <th scope="col" class="num">Claude called</th>
+                <th scope="col" class="num">Hit rate</th>
+              </tr>
+            </thead>
+            <tbody id="cal-rows"></tbody>
+          </table>
+          <p class="cal__note">Hit rate: of the titles you ticked, the share Claude had predicted before you ticked them. Above 80 for three rounds running means it has your taste.</p>
+        </div>
+        <div id="cal-round" hidden>
+          <h3 id="cal-round-h">Round 1</h3>
+          <ol class="picks" id="cal-list"></ol>
+          <div class="actions">
+            <button class="btn btn--primary" type="button" id="cal-done">Done picking</button>
+            <span class="cal__status" id="cal-count"></span>
+          </div>
+        </div>
+        <div class="cal__profile">
+          <h3>Your taste profile</h3>
+          <p class="cal__note" id="cal-profile-meta">Nothing learned yet. Run a round.</p>
+          <textarea id="profile-text" rows="12" spellcheck="true" aria-label="Taste profile, one rule per line"></textarea>
+          <div class="actions">
+            <button class="btn" type="button" id="cal-save">Save profile</button>
+            <span class="cal__status" id="cal-save-status" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sheet__foot" id="foot">Scores come from Claude, fresh each run. Character counts are measured here; YouTube shows about 60 on a phone. Reading a link or a channel uses the Claude desktop app’s browser and asks you once. Ratings are saved with the page and shape every later run.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("form"), urlEl = $("url"), moreEl = $("more"), urlNote = $("url-note"), transcriptEl = $("transcript"), titlesEl = $("titles"), topicEl = $("topic");
+  var runBtn = $("run"), topicsBtn = $("topics-btn"), stopBtn = $("stop"), clearBtn = $("clear"), help = $("help"), meta = $("meta"), sheetH = $("sheet-h"), subjectEl = $("subject");
+  var rows = $("rows"), empty = $("empty"), verdict = $("verdict"), rewrites = $("rewrites"), rewriteList = $("rewrite-list"), barLine = $("bar-line"), barText = $("bar-text"), barToggle = $("bar-toggle");
+  var winnerText = $("winner-text"), winnerWhy = $("winner-why"), winnerCopy = $("winner-copy");
+  var viewTitles = $("view-titles"), viewTopics = $("view-topics"), topicRows = $("topic-rows"), topicsEmpty = $("topics-empty");
+  var viewCal = $("view-calibrate"), calBtn = $("calibrate-btn");
+  var COLS = ["clarity", "curiosity", "congruence", "emotion", "promise", "fit"];
+  var LABELS = { clarity: "Clarity", curiosity: "Curiosity", congruence: "Congruence", emotion: "Emotion", promise: "Promise", fit: "Fit", overall: "Overall" };
+  var WEIGHTS = { clarity: 25, congruence: 25, curiosity: 20, emotion: 15, promise: 10, fit: 5 };
+  var BAR = 85, POOL = 25, SHOW_MAX = 10;
+  var BROWSER = "host:claude_browser";
+  var sampleFn = null, mcpNs = null, dbNs = null, ctl = null, timer = null;
+  // The app's browser connects a few seconds after the page opens; a run that starts before then waits for it.
+  var mcpReady = Promise.resolve(null);
+  function browserReady(signal) {
+    if (mcpNs) return Promise.resolve(mcpNs);
+    return Promise.race([mcpReady, wait(15, signal).then(function () { return mcpNs; })]).then(function () { return mcpNs; });
+  }
+  // What the owner has rated, newest first; loaded from the page's store and fed into every prompt.
+  var taste = { like: [], dislike: [], loaded: false };
+  var TASTE_SEED = [
+    "Deodorant Only to Fragrance",
+    "I Was the Gift Guy Until 25",
+    "Deodorant Guy vs Fragrance Influencer. Who Wins?"
+  ];
+  var runLog = null;
+  var state = { view: "titles", phase: "idle", titles: [], winner: -1, rewrites: [], topics: [], transcript: null, subject: "", showRejected: false, drafted: 0 };
+
+  var CHANNELS = {
+    rmrs: {
+      name: "Real Men Real Style",
+      handle: "RealMenRealStyle",
+      queries: ["men's style", "how to dress better men", "men's fashion over 40"],
+      proven: [
+        "How to Dress Casually as an Adult Man (Fall 2026) [203K views]",
+        "How Grown Men Wear Quarter-Zips (Without Looking Like a Meme) [165K]",
+        "10 Style Rules Nobody Explained to you UNTIL NOW [118K]",
+        "STOP Looking Sloppy…How Grown Men Look Stylish & Stay Comfortable [83K]",
+        "7 Elegant Color Combinations For Men (Fall 2026) [66K]",
+        "How To Correctly Wear Loafers As An Adult Man [56K]",
+        "Why Gen X Men REFUSE to Dress Their Age (And Why That's a Good Thing) [50K]",
+        "You Think You Smell Good… Until You Make These 9 Mistakes [35K]",
+        "21 Tiny Details That Separate Men From Boys [33K]"
+      ],
+      brief: "Real Men Real Style is a men's style channel hosted by Antonio Centeno, 3.7 million subscribers. The audience is men, roughly 25 to 55, who want to dress better, look sharper and be taken seriously; many are starting from zero. Search terms this audience actually uses: men's style, how to dress, dress better, men's fashion, suit, blazer, jeans, boots, dress shoes, watch, grooming, beard, look taller, look younger, look rich, style mistakes, capsule wardrobe, what to wear, first date outfit, business casual, old money style. Titles that have worked on this channel make a clear promise to the man watching, use numbers and lists, name mistakes and rules, speak directly (you, every man, grown men, men over 40) and avoid fashion-industry jargon."
+    },
+    scenteno: {
+      name: "Scenteno",
+      handle: "scenteno",
+      queries: ["best cologne for men", "fragrance review", "men's fragrance"],
+      proven: [
+        "I’m Begging You to Stop Buying Fragrances — You Only Need 3 [101K views]",
+        "10 Best Men’s Fragrances Ever - Worth the Hype [71K]",
+        "10 Fragrances That Make You Irresistible To Women [68K]",
+        "10 Old Money Fragrances – The Scent of Quiet Luxury [66K]",
+        "Stop Buying Random Fragrances—You Only Need 5 [65K]",
+        "You Only Need One of These 10 Fragrances [62K]",
+        "7 Classic Fragrances That Smell Expensive [40K]",
+        "Getting Rid of 1,000 Fragrances—Only 15 Stay [21K]",
+        "Are You Wearing the Wrong Fragrance to Work? [12K]"
+      ],
+      brief: "Scenteno is a men's fragrance channel hosted by Antonio Centeno. The audience is men who buy and wear cologne, from a first bottle to a shelf of niche; they want compliments, confidence and value, and they do not want to be the guy who smells wrong. Search terms this audience actually uses: best cologne for men, best fragrances, fragrance review, signature scent, compliment getter, long lasting cologne, beast mode, blind buy, designer vs niche, clone, dupe, date night cologne, office fragrance, summer fragrance, winter fragrance, fragrance for men over 40, plus brand and fragrance names (Dior Sauvage, Bleu de Chanel, Aventus, Parfums de Marly, Xerjoff and the like). Titles that have worked name the fragrance or the category, give a verdict, set a scenario (office, date, gym, wedding), and promise compliments, longevity or value."
+    }
+  };
+
+  var TEACHING = [
+    "HOW TO WRITE AND JUDGE A TITLE. Authority order: Galloway first, Kallaway second, Eves as the base, MrBeast only where the first two back him, Colin and Samir as commentary. When they conflict, the higher authority wins.",
+    "Galloway: title and thumbnail are one package and the click is half the game; if an idea cannot be packaged into a clickable title and thumbnail, the idea is weak. Clarity beats cleverness: red flag any title with complicated words, vagueness or too much happening. A viewer must get the idea in about one second: simple universal words, fewest words possible, title case, under 60 characters. Write what a human would click, not what search wants. Open a curiosity gap with a question only the video answers, then make it specific: 'Seven Underrated Saving Tips the Top 1 Percent Use' beats 'Seven Money Tips'. Familiar but unexpected: look like what works here, add one twist. Climb the ladder: plain claim, then story (I found), then superlative (the cheapest), then contradiction (but nobody buys it); stop at the rung that is still true. Exaggerate to the most extreme true version, then pull back to what you can stand behind. Title and thumbnail complement, never repeat. Write ten titles before choosing. The opening must confirm the click in the first frames, set context by seven seconds and add a new hook by thirty; a title the first thirty seconds does not pay off is a broken promise.",
+    "Kallaway: the viewer is stunned by the image, hunts the title for value, then checks the image against the title. The title must create a desire loop: name a pain or desire this viewer has and leave the route to it open; vague or clever titles build no loop. Curiosity is a knowledge gap between what the viewer knows and the outcome they want. Every title has one crystal clear subject readable only one way, sixth grade vocabulary, no wordplay. Trigger pain, solve and proof across the package, with the pain in the title. Never lift a winning phrase; remix its structure.",
+    "Eves: it is all about the click first, then deliver on the promise; under 60 characters, in the audience's language, and know the viewer before you write.",
+    "Outliers: study videos that did 3x or more a channel's own average, in this niche and adjacent ones with the same kind of viewer; discount famous channels. Borrow the angle and format, add this channel's spin, and keep the pain or desire that belongs to this audience.",
+    "TITLE SHAPES THAT SURVIVE THE RULES ABOVE:",
+    "Timeboxed experiment with a stake: 'I Wore a Suit Every Day for 30 Days at Work'.",
+    "Tiered comparison with a verdict: '$50 Outfit vs $500 Outfit: Which Looks Better?'.",
+    "Superlative thing: 'The Warmest Sweater a Man Can Buy'.",
+    "Counterintuitive claim: 'Why Expensive Suits Look Cheap on Most Men'.",
+    "Number plus consequence or mistakes: '7 Winter Mistakes Making You Look Older'.",
+    "Stance with reasons: 'This $400 Blazer Is Not Worth the Money, Here Is Why'.",
+    "Insider access: 'What a Savile Row Tailor Sees in 7 Seconds'.",
+    "Did X, here is what worked: 'I Tested 30 Colognes at the Office. 4 Got Compliments'."
+  ].join("\n");
+
+  var EMOTION = "THE FEELINGS THIS CHANNEL'S TITLES RUN ON, in order: (1) fear of looking bad: mistakes, 'most men get this wrong', dressing or smelling like a boy, being the guy nobody tells; (2) status and respect: a grown man, old money, what tailors and women notice, being taken seriously. Secondary: compliments and attraction; money and regret. A title with none of these is flat, however clever.";
+
+  // ---------- small utils ----------
+  function count(s) { return Array.from(String(s).trim()).length; }
+  function clamp(n) { n = Math.round(Number(n)); return isFinite(n) ? Math.max(1, Math.min(100, n)) : null; }
+  function overallOf(o) {
+    var sum = 0, w = 0;
+    for (var i = 0; i < COLS.length; i++) { var v = clamp(o[COLS[i]]); if (v === null) return null; sum += v * WEIGHTS[COLS[i]]; w += WEIGHTS[COLS[i]]; }
+    return Math.round(sum / w);
+  }
+  function passes(t) { var ov = overallOf(t); return ov !== null && ov >= BAR && clamp(t.clarity) >= BAR && clamp(t.congruence) >= BAR; }
+  function isScored(t) { return t && t.title && overallOf(t) !== null; }
+  function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) + "\n[cut]" : s; }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function keyOf(ch) { return Object.keys(CHANNELS).filter(function (k) { return CHANNELS[k] === ch; })[0] || "rmrs"; }
+  function tasteId(title) { return String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120) || "untitled"; }
+  function tasteOf(title) {
+    var id = tasteId(title);
+    if (taste.like.some(function (r) { return r.id === id; })) return "like";
+    if (taste.dislike.some(function (r) { return r.id === id; })) return "dislike";
+    return null;
+  }
+  function applyTasteLocal(rec, verdict) {
+    taste.like = taste.like.filter(function (r) { return r.id !== rec.id; });
+    taste.dislike = taste.dislike.filter(function (r) { return r.id !== rec.id; });
+    if (verdict === "like") taste.like.unshift(rec);
+    if (verdict === "dislike") taste.dislike.unshift(rec);
+  }
+  async function loadTaste() {
+    if (!dbNs || taste.loaded) return;
+    try {
+      var snap = await dbNs.collection("taste").orderBy("at", "desc").limit(150).get();
+      snap.docs.forEach(function (d) {
+        var r = d.data(); if (!r || !r.title) return;
+        var rec = { id: d.id, title: String(r.title), channel: String(r.channel || ""), at: String(r.at || "") };
+        if (r.verdict === "like") taste.like.push(rec); else if (r.verdict === "dislike") taste.dislike.push(rec);
+      });
+      taste.loaded = true;
+      state.titles.forEach(function (t) { if (t && t.title) t.taste = tasteOf(t.title); });
+      if (state.phase === "done") renderTable();
+    } catch (e) { /* the page works without the taste store */ }
+  }
+  function tasteBlock(chKey) {
+    var pick = function (list) {
+      var mine = list.filter(function (r) { return r.channel === chKey; }), other = list.filter(function (r) { return r.channel !== chKey; });
+      return mine.slice(0, 15).concat(other.slice(0, 5)).map(function (r) { return r.title; });
+    };
+    var like = pick(taste.like), dislike = pick(taste.dislike);
+    TASTE_SEED.forEach(function (s) { if (dislike.indexOf(s) < 0 && like.indexOf(s) < 0) dislike.push(s); });
+    var L = ["THE OWNER'S TASTE, from titles he has rated in this tool. These outrank every other instruction here."];
+    if (like.length) { L.push("Titles he approved. Write more in exactly this register:"); like.forEach(function (t) { L.push("- " + t); }); }
+    if (dislike.length) { L.push("Titles he rejected as cute, vague or off-subject. Never write in this register; anything that resembles one scores under 70 on fit and emotion:"); dislike.forEach(function (t) { L.push("- " + t); }); }
+    var pb = profileBlock();
+    return (pb ? pb + "\n\n" : "") + L.join("\n");
+  }
+  async function rate(t, verdict, wrap) {
+    if (!dbNs) { setHelp("Ratings need the page's store, which this view cannot reach.", "error"); return; }
+    var prev = t.taste, id = tasteId(t.title);
+    var buttons = wrap.querySelectorAll("button");
+    buttons.forEach(function (b) { b.disabled = true; });
+    try {
+      var ref = dbNs.doc("taste/" + id);
+      if (verdict) {
+        var rec = { title: t.title, verdict: verdict, channel: currentChannel(), at: new Date().toISOString(), source: t.source || "", video: (state.transcript && state.transcript.title) || "", why: t.why || "" };
+        COLS.forEach(function (k) { rec[k] = clamp(t[k]); }); rec.overall = overallOf(t);
+        await ref.set(rec);
+      } else await ref.delete();
+      t.taste = verdict;
+      applyTasteLocal({ id: id, title: t.title, channel: currentChannel(), at: new Date().toISOString() }, verdict);
+      if (verdict) setHelp(verdict === "like" ? "Saved. The next run writes more like it." : "Saved. The next run steers away from it.");
+    } catch (e) { t.taste = prev; setHelp("That rating could not be saved. Only the page's owner can rate.", "error"); }
+    finally {
+      buttons.forEach(function (b) { b.disabled = false; b.setAttribute("aria-pressed", t.taste === b.getAttribute("data-verdict") ? "true" : "false"); });
+    }
+  }
+  function tasteButtons(t) {
+    var wrap = el("div", "taste");
+    wrap.setAttribute("aria-label", "Rate this title for later runs");
+    if (t.taste === undefined) t.taste = tasteOf(t.title);
+    [["like", "Like"], ["dislike", "No"]].forEach(function (p) {
+      var b = el("button", p[0] === "dislike" ? "is-no" : "", p[1]);
+      b.type = "button"; b.setAttribute("data-verdict", p[0]);
+      b.setAttribute("aria-pressed", t.taste === p[0] ? "true" : "false");
+      b.title = p[0] === "like" ? "More like this next time" : "Not like this next time";
+      b.addEventListener("click", function () { rate(t, t.taste === p[0] ? null : p[0], wrap); });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function currentChannel() { return (form.querySelector('input[name="channel"]:checked') || {}).value || "rmrs"; }
+  function parseLines(text) {
+    var out = [];
+    String(text).split("\n").forEach(function (line) {
+      line = line.trim().replace(/^```(json)?|```$/g, "").trim();
+      if (!line || line[0] !== "{") return;
+      try { out.push(JSON.parse(line)); } catch (e) { /* unfinished line */ }
+    });
+    return out;
+  }
+
+  // ---------- transcript parsing ----------
+  var TS_LINE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+  var TS_INLINE = /^[\[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s*[-–—]?\s*(.*)$/;
+  var DUR_LINE = /^\d+\s+(hour|minute|second)s?\b/;
+  function toSec(s) { var p = s.split(":").map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; }
+  function videoId(url) {
+    var m = String(url).trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  function parseYouTubePage(text) {
+    text = String(text).replace(/\r/g, "");
+    var lines = text.split("\n").map(function (s) { return s.trim(); });
+    var t = text.match(/^Title:\s*(.*?)(?:\s*-\s*YouTube)?\s*$/m);
+    var strict = [], loose = [];
+    for (var i = 0; i < lines.length; i++) {
+      if (!TS_LINE.test(lines[i])) continue;
+      var j = i + 1, hadDur = false;
+      if (j < lines.length && DUR_LINE.test(lines[j])) { hadDur = true; j++; }
+      if (j < lines.length && lines[j] && !TS_LINE.test(lines[j]) && !/^Chapter \d+:/.test(lines[j]) && !DUR_LINE.test(lines[j])) {
+        var seg = { t: toSec(lines[i]), text: lines[j] };
+        loose.push(seg);
+        if (hadDur) strict.push(seg);
+      }
+    }
+    var segs = strict.length >= 3 ? strict : (loose.length >= 20 ? loose : []);
+    return { title: t ? t[1].trim() : "", segments: segs, read: { chars: text.length, strict: strict.length, loose: loose.length } };
+  }
+  function parsePasted(raw) {
+    var lines = String(raw).split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    var segs = [];
+    for (var i = 0; i < lines.length; i++) {
+      var m = TS_INLINE.exec(lines[i]);
+      if (!m) continue;
+      var txt = m[2];
+      if (!txt) {
+        if (i + 1 < lines.length && DUR_LINE.test(lines[i + 1])) i++;
+        if (i + 1 < lines.length && !TS_INLINE.test(lines[i + 1])) txt = lines[++i];
+      }
+      if (txt && !/^Chapter \d+:/.test(txt)) segs.push({ t: toSec(m[1]), text: txt });
+    }
+    if (segs.length >= 3) return { segments: segs, timed: true };
+    var words = String(raw).split(/\s+/).filter(Boolean);
+    return { segments: [{ t: 0, text: words.slice(0, 80).join(" ") }, { t: 30, text: words.slice(80, 150).join(" ") }, { t: 60, text: words.slice(150).join(" ") }], timed: false };
+  }
+  function splitParts(segments) {
+    var first = [], second = [], body = [];
+    segments.forEach(function (s) { (s.t < 30 ? first : s.t < 60 ? second : body).push(s.text); });
+    return { first30: first.join(" "), next30: second.join(" "), body: clip(body.join(" "), 60000), words: segments.reduce(function (n, s) { return n + s.text.split(/\s+/).length; }, 0) };
+  }
+  function segmentsToText(segs) {
+    return segs.map(function (s) { var m = Math.floor(s.t / 60), sec = s.t % 60; return m + ":" + (sec < 10 ? "0" : "") + sec + " " + s.text; }).join("\n");
+  }
+
+  // ---------- rendering ----------
+  function showView(v) {
+    state.view = v;
+    viewTitles.hidden = v !== "titles"; viewTopics.hidden = v !== "topics"; viewCal.hidden = v !== "calibrate";
+    sheetH.textContent = v === "titles" ? "Titles" : v === "topics" ? "Topic ideas" : "Calibration";
+  }
+  function numCell(key, value, extraCls) {
+    var td = el("td", "num" + (extraCls ? " " + extraCls : ""));
+    td.setAttribute("data-label", LABELS[key]);
+    if (value === null || value === undefined) { td.classList.add("is-empty"); if (state.phase === "done") td.textContent = "–"; else td.appendChild(el("span", "skeleton is-num")); }
+    else { td.textContent = String(value); if (value < BAR && (key === "clarity" || key === "congruence" || key === "overall")) td.classList.add("is-under"); }
+    return td;
+  }
+  function copyButton(getText) {
+    var b = el("button", "copy", "Copy");
+    b.type = "button";
+    b.addEventListener("click", function () { copyText(getText(), b); });
+    return b;
+  }
+  function titleCell(t, isWinner, isRejected) {
+    var td = el("td", "title-td");
+    var wrap = el("div", "candidate");
+    var body = el("div", "candidate__body");
+    var txt = el("div", "candidate__text");
+    if (t.title) txt.textContent = t.title; else { txt.appendChild(el("span", "skeleton is-wide")); txt.appendChild(el("span", "skeleton")); }
+    body.appendChild(txt);
+    if (t.title) {
+      var m = el("div", "candidate__meta");
+      if (isWinner) m.appendChild(el("span", "candidate__tag", "winner"));
+      m.appendChild(el("span", t.source === "yours" ? "is-yours" : "", t.source === "yours" ? "yours" : "written by Claude"));
+      var n = count(t.title);
+      var chars = el("span", n > 60 ? "flag" : "", n + " chars" + (n > 60 ? ", cut off on mobile" : ""));
+      m.appendChild(chars);
+      if (t.keyword === false) m.appendChild(el("span", "flag", "no search term up front"));
+      if (isScored(t)) {
+        if (passes(t)) { if (!isWinner) m.appendChild(el("span", "candidate__tag", "clears " + BAR)); }
+        else if (overallOf(t) >= BAR - 7) m.appendChild(el("span", "candidate__tag is-close", "close, " + overallOf(t)));
+        else m.appendChild(el("span", "flag", "under the bar"));
+      }
+      if (t.shape) m.appendChild(el("span", "", t.shape));
+      if (isScored(t) && state.phase === "done") m.appendChild(tasteButtons(t));
+      body.appendChild(m);
+    }
+    wrap.appendChild(body);
+    if (t.title) wrap.appendChild(copyButton(function () { return t.title; }));
+    td.appendChild(wrap);
+    return td;
+  }
+  function whyRow(t, isWinner, isRejected) {
+    if (!t.why && !t.payoff) return null;
+    var tr = el("tr", "why-row" + (isWinner ? " is-winner" : "") + (isRejected ? " is-rejected" : ""));
+    var td = el("td"); td.colSpan = COLS.length + 2;
+    var why = el("p", "candidate__why");
+    if (t.why) why.appendChild(document.createTextNode(t.why + " "));
+    if (t.payoff) { why.appendChild(document.createTextNode("Pays off: ")); why.appendChild(el("q", "", t.payoff)); }
+    else why.appendChild(el("span", "flag", "No line in the opening pays it off."));
+    td.appendChild(why); tr.appendChild(td);
+    return tr;
+  }
+  function renderRow(t, isWinner, isRejected) {
+    var tr = el("tr");
+    tr.appendChild(titleCell(t, isWinner, isRejected));
+    COLS.forEach(function (k) { tr.appendChild(numCell(k, t[k] === undefined ? null : clamp(t[k]))); });
+    tr.appendChild(numCell("overall", isScored(t) ? overallOf(t) : null, "is-overall"));
+    if (isWinner) tr.classList.add("is-winner");
+    if (isRejected) tr.classList.add("is-rejected");
+    return tr;
+  }
+  function appendRow(t, isWinner, isRejected) {
+    rows.appendChild(renderRow(t, isWinner, isRejected));
+    var w = whyRow(t, isWinner, isRejected);
+    if (w) rows.appendChild(w);
+  }
+  function byOverallDesc(a, b) { return overallOf(b) - overallOf(a); }
+  function shownTitles() {
+    var scored = state.titles.filter(isScored).sort(byOverallDesc);
+    var gen = 0;
+    return scored.filter(function (t) { if (t.source === "yours") return true; gen++; return gen <= SHOW_MAX; });
+  }
+  function rejectedTitles() {
+    var shown = shownTitles();
+    var rest = state.titles.filter(function (t) { return t && t.title && shown.indexOf(t) < 0; });
+    return rest.sort(function (a, b) { var x = isScored(a) ? overallOf(a) : -1, y = isScored(b) ? overallOf(b) : -1; return y - x; });
+  }
+  function renderTable() {
+    rows.textContent = "";
+    var busy = state.phase === "drafting" || state.phase === "judging";
+    if (busy) {
+      for (var i = 0; i < SHOW_MAX; i++) appendRow({}, false, false);
+      empty.hidden = true; barLine.hidden = true; return;
+    }
+    var shown = shownTitles(), rejected = rejectedTitles();
+    var winner = state.titles[state.winner];
+    shown.forEach(function (t) { appendRow(t, t === winner, false); });
+    if (state.showRejected) rejected.forEach(function (t) { appendRow(t, false, true); });
+    var gen = state.titles.filter(function (t) { return t && t.title && t.source !== "yours"; });
+    var scoredGen = gen.filter(isScored);
+    var passedGen = scoredGen.filter(passes).length;
+    var unscored = gen.length - scoredGen.length;
+    empty.hidden = shown.length > 0 || rejected.length > 0;
+    if (gen.length) {
+      var shownGen = shown.filter(function (t) { return t.source !== "yours"; }).length;
+      barText.textContent = passedGen + " of " + gen.length + " cleared " + BAR + ". Top " + shownGen + " ranked by overall" + (unscored ? "; " + unscored + " came back without full scores" : "") + ".";
+      barToggle.hidden = rejected.length === 0;
+      barToggle.textContent = state.showRejected ? "Hide the other " + rejected.length : "Show the other " + rejected.length;
+      barLine.hidden = false;
+    } else barLine.hidden = true;
+  }
+  function renderVerdict() {
+    var w = state.titles[state.winner];
+    if (!w || !w.title || state.phase !== "done") { verdict.hidden = true; return; }
+    var ok = passes(w);
+    $("verdict-h").textContent = ok ? "Winner" : "Best of the batch";
+    winnerText.textContent = w.title;
+    winnerWhy.textContent = (ok ? "" : "Scored " + overallOf(w) + " overall, under the " + BAR + " bar, so it is the strongest here rather than a finished title. ") + (w.why || "");
+    verdict.hidden = false;
+  }
+  function renderRewrites() {
+    rewriteList.textContent = "";
+    if (!state.rewrites.length || state.phase !== "done") { rewrites.hidden = true; return; }
+    state.rewrites.forEach(function (r) {
+      var li = el("li");
+      li.appendChild(el("p", "rewrite__text", r.rewrite));
+      var m = el("p", "rewrite__meta");
+      var n = count(r.rewrite);
+      var c = el("span"); c.appendChild(document.createTextNode("chars ")); c.appendChild(el("span", "num", String(n))); m.appendChild(c);
+      if (n > 60) m.appendChild(el("span", "flag", "cut off on mobile"));
+      var ov = overallOf(r);
+      if (ov !== null) { var o = el("span"); o.appendChild(document.createTextNode("overall ")); o.appendChild(el("span", "num", String(ov))); m.appendChild(o); }
+      if (ov !== null && !passes(r)) m.appendChild(el("span", "flag", "under the bar"));
+      li.appendChild(m);
+      li.appendChild(copyButton(function () { return r.rewrite; }));
+      rewriteList.appendChild(li);
+    });
+    rewrites.hidden = false;
+  }
+  function renderSubject() {
+    if (state.subject) { subjectEl.textContent = "The video, as Claude read it: " + state.subject; subjectEl.hidden = false; }
+    else subjectEl.hidden = true;
+  }
+  function renderTopics() {
+    topicRows.textContent = "";
+    state.topics.forEach(function (tp) {
+      var tr = el("tr");
+      var td = el("td");
+      td.appendChild(el("p", "topic__name", tp.topic));
+      if (tp.title) {
+        var row = el("div", "topic__title");
+        row.appendChild(el("p", "", tp.title));
+        row.appendChild(copyButton(function () { return tp.title; }));
+        td.appendChild(row);
+        var n = count(tp.title);
+        var ch = el("p", "topic__chars");
+        ch.appendChild(document.createTextNode("chars "));
+        ch.appendChild(el("span", "num" + (n > 60 ? " over" : ""), String(n)));
+        if (n > 60) ch.appendChild(document.createTextNode(", cut off on mobile"));
+        td.appendChild(ch);
+      }
+      tr.appendChild(td);
+      var why = el("td", "prose", tp.why || ""); why.setAttribute("data-label", "Why now"); tr.appendChild(why);
+      var ev = el("td", "prose", tp.evidence || ""); ev.setAttribute("data-label", "Evidence"); tr.appendChild(ev);
+      topicRows.appendChild(tr);
+    });
+    topicsEmpty.hidden = state.topics.length > 0;
+  }
+  function renderAll() { renderTable(); renderVerdict(); renderRewrites(); renderSubject(); renderTopics(); }
+  barToggle.addEventListener("click", function () { state.showRejected = !state.showRejected; renderTable(); });
+
+  // ---------- clipboard ----------
+  function copyText(text, btn) {
+    var done = function (ok) {
+      btn.setAttribute("data-state", ok ? "done" : "fail");
+      btn.textContent = ok ? "Copied" : "Select and copy";
+      setTimeout(function () { btn.removeAttribute("data-state"); btn.textContent = "Copy"; }, 1600);
+    };
+    var fallback = function () {
+      var host = btn.parentElement;
+      var target = host.querySelector(".candidate__text, .verdict__text, .rewrite__text, p");
+      if (target) { var r = document.createRange(); r.selectNodeContents(target); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+      done(false);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  winnerCopy.addEventListener("click", function () { var w = state.titles[state.winner]; if (w) copyText(w.title, winnerCopy); });
+
+  // ---------- status ----------
+  function setBusy(busy) {
+    [runBtn, topicsBtn, calBtn, calStart, calDone, calSave].forEach(function (b) { b.disabled = busy; b.setAttribute("aria-busy", busy ? "true" : "false"); });
+    stopBtn.hidden = !busy; clearBtn.disabled = busy;
+    [urlEl, transcriptEl, titlesEl, topicEl].forEach(function (f) { f.disabled = busy; });
+    form.querySelectorAll('input[name="channel"]').forEach(function (r) { r.disabled = busy; });
+  }
+  function setMeta(text, tone) { meta.textContent = text; if (tone) meta.setAttribute("data-tone", tone); else meta.removeAttribute("data-tone"); }
+  function setHelp(text, tone) { help.textContent = text; if (tone) help.setAttribute("data-tone", tone); else help.removeAttribute("data-tone"); }
+  function setNote(text, tone) { urlNote.textContent = text; if (tone) urlNote.setAttribute("data-tone", tone); else urlNote.removeAttribute("data-tone"); }
+  function startTimer(label, isDone) {
+    var t0 = Date.now();
+    clearInterval(timer);
+    timer = setInterval(function () {
+      var s = Math.round((Date.now() - t0) / 1000);
+      if (!isDone()) setMeta(label + ", " + s + " s", "busy");
+    }, 1000);
+  }
+  function stopTimer() { clearInterval(timer); timer = null; }
+  function bringSheetIntoView() {
+    if (window.matchMedia && window.matchMedia("(max-width: 100rem)").matches) {
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      meta.closest(".sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      meta.focus({ preventScroll: true });
+    }
+  }
+
+  var SAMPLE_ERRORS = {
+    not_granted: "Claude was not allowed for this page, so nothing can be scored here. Allow it from the page's permissions to continue.",
+    sampling_disabled: "Claude is not available on this account, so titles cannot be scored here.",
+    rate_limited: "Claude is busy or your usage limit is reached. Wait a minute, then try again.",
+    session_expired: "Your Claude session expired. Sign in again, then try again.",
+    refused: "Claude declined to work on this input. Change the transcript or the titles and try again.",
+    empty_completion: "Claude returned nothing. Shorten the input and try again.",
+    prompt_too_large: "That is too much text at once. Shorten the transcript or score fewer titles.",
+    invalid_json: "Claude's answer did not come back in the expected shape. Try again.",
+    upstream_error: "The connection to Claude dropped. Try again."
+  };
+  var BROWSER_ERRORS = {
+    no_browser: "Reading a link needs the Claude desktop app's own artifact view. From the page menu choose Open in desktop app and paste the link there, or paste the transcript here.",
+    server_not_connected: "Reading a link needs the Claude desktop app's own artifact view. From the page menu choose Open in desktop app and paste the link there, or paste the transcript here.",
+    approval_required: "The browser step was not allowed. Allow it when asked, or paste the transcript.",
+    not_in_manifest: "This page is not allowed to use the browser here. Paste the transcript instead.",
+    needs_reauth: "The browser connection needs to be renewed in the Claude app. Paste the transcript for now.",
+    tool_error: "The browser could not finish a step on YouTube. Try again, or paste the transcript.",
+    server_unavailable: "The browser did not answer. Try again in a moment.",
+    upstream_error: "The browser did not answer. Try again in a moment.",
+    bad_url: "That does not look like a YouTube video link.",
+    no_transcript_button: "YouTube's Show transcript button could not be reached on that video, so it may have no transcript. Paste it if you have it.",
+    no_transcript_lines: "The transcript panel opened but no lines could be read. Try again, or paste the transcript."
+  };
+  var CHANNEL_ERRORS = {
+    no_browser: "Reading the channel needs the Claude desktop app's own artifact view. From the page menu choose Open in desktop app and try there.",
+    server_not_connected: "Reading the channel needs the Claude desktop app's own artifact view. From the page menu choose Open in desktop app and try there.",
+    approval_required: "The browser step was not allowed. Allow it when asked, then try again.",
+    not_in_manifest: "This page is not allowed to use the browser here.",
+    needs_reauth: "The browser connection needs to be renewed in the Claude app.",
+    tool_error: "The browser could not finish reading YouTube. Try again.",
+    server_unavailable: "The browser did not answer. Try again in a moment.",
+    upstream_error: "The browser did not answer. Try again in a moment."
+  };
+  function errCode(e) { return (e && e.code) || "upstream_error"; }
+  function browserErrorText(e) {
+    var c = errCode(e), msg = BROWSER_ERRORS[c] || BROWSER_ERRORS.upstream_error;
+    if (e && e.read) msg += " (Read " + e.read.chars + " characters, " + e.read.strict + " timed lines, " + e.read.loose + " loose lines.)";
+    else if (c === "tool_error" && e && e.message) msg += " (" + String(e.message).slice(0, 160) + ")";
+    if (e && e.diag && e.diag.length) msg += " Steps tried: " + e.diag.slice(0, 3).join(" | ");
+    return msg;
+  }
+
+  // ---------- browser (host:claude_browser through mcp) ----------
+  function payloadText(res) {
+    if (!res) return "";
+    var p = res.payload;
+    if (typeof p === "string") return p;
+    if (res.content && res.content.length) return res.content.filter(function (c) { return c.type === "text"; }).map(function (c) { return c.text; }).join("\n");
+    if (p && typeof p === "object" && typeof p.text === "string") return p.text;
+    return p == null ? "" : JSON.stringify(p);
+  }
+  function browser(tool, input, signal) {
+    if (!mcpNs) return Promise.reject({ code: "no_browser" });
+    return mcpNs.callTool(BROWSER, tool, input, { signal: signal, cache: false }).then(payloadText);
+  }
+  // Waits inside the page, never through the browser: a browser action whose result arrives after the page changed is withheld by the app.
+  function wait(seconds, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) return reject({ code: "cancelled" });
+      var id = setTimeout(function () { if (signal) signal.removeEventListener("abort", onAbort); resolve(""); }, seconds * 1000);
+      function onAbort() { clearTimeout(id); reject({ code: "cancelled" }); }
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    });
+  }
+  // The app withholds an action's result when the page changed right after it, and asks for a read before the next action. The action still ran.
+  function withheld(e) { return e && e.code === "tool_error" && /withheld|read_page/i.test(String(e.message || "")); }
+  async function settle(signal) {
+    try { await browser("read_page", { filter: "interactive", max_chars: 1200 }, signal); } catch (e) { if (fatal(e)) throw e; }
+  }
+  async function go(url, signal) {
+    try { await browser("navigate", { url: url }, signal); } catch (e) { if (!withheld(e)) throw e; }
+    await wait(3, signal);
+    await settle(signal);
+  }
+  function parseRefs(text) {
+    var out = [], re = /-\s+([a-z]+)\s+"((?:[^"\\]|\\.)*)"\s+\[(ref_\d+)\]/g, m;
+    while ((m = re.exec(String(text)))) out.push({ role: m[1], name: m[2], ref: m[3] });
+    return out;
+  }
+  function fatal(e) { var c = errCode(e); return c === "cancelled" || c === "approval_required" || c === "not_in_manifest" || c === "server_not_connected" || c === "needs_reauth" || c === "no_browser"; }
+  function clickLanded(text) { return !/\b(failed|outside the viewport|covered by|could not|cannot reach|not found|no element|not visible)\b/i.test(String(text)); }
+  var clickDiag = [];
+  function noteDiag(what) { if (clickDiag.length < 6) clickDiag.push(String(what).replace(/\s+/g, " ").slice(0, 140)); }
+  async function clickAny(refs, summary, signal, verify) {
+    for (var i = 0; i < refs.length; i++) {
+      try {
+        var out = "";
+        try { out = await browser("computer", { action: "left_click", ref: refs[i].ref, action_summary: summary }, signal); }
+        catch (e) { if (!withheld(e)) throw e; }
+        if (!clickLanded(out)) { noteDiag(refs[i].name + ": " + out); continue; }
+        await wait(1, signal);
+        await settle(signal);
+        if (!verify) return true;
+        var got = await verify();
+        if (got) return got;
+        noteDiag(refs[i].name + ": clicked, nothing followed");
+      } catch (e) { if (fatal(e)) throw e; noteDiag(refs[i].name + ": " + (e && (e.message || e.code))); }
+    }
+    return false;
+  }
+  async function fetchTranscript(url, signal, progress) {
+    var id = videoId(url);
+    if (!id) throw { code: "bad_url" };
+    progress("Opening the video");
+    await go("https://www.youtube.com/watch?v=" + id, signal);
+    progress("Looking for the transcript");
+    clickDiag = [];
+    var lastRead = null;
+    var readLines = async function () {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        await wait(2, signal);
+        var text = "";
+        try { text = await browser("get_page_text", { max_chars: 200000 }, signal); }
+        catch (e) { if (!withheld(e)) throw e; await settle(signal); text = await browser("get_page_text", { max_chars: 200000 }, signal); }
+        var p = parseYouTubePage(text);
+        lastRead = p.read;
+        if (p.segments.length >= 3) return p;
+        progress("Waiting for the transcript to load");
+      }
+      return null;
+    };
+    var panelOpen = async function () { return parseRefs(await browser("find", { query: "Search transcript" }, signal)).length > 0; };
+    var tryTranscriptButton = async function () {
+      var refs = parseRefs(await browser("find", { query: "Show transcript" }, signal)).filter(function (x) { return x.role === "button"; });
+      if (!refs.length) return null;
+      progress("Opening the transcript");
+      return clickAny(refs, "Opens the video transcript", signal, async function () {
+        if (!(await panelOpen())) return null;
+        progress("Reading the transcript");
+        return readLines();
+      });
+    };
+    // The button lives inside the collapsed description, so expand that first; each expander candidate is tried until the transcript opens.
+    progress("Expanding the description");
+    var more = parseRefs(await browser("find", { query: "more" }, signal)).filter(function (r) { return r.role === "button" && /^(\.\.\.)?more$/.test(r.name.trim()); });
+    var parsed = await clickAny(more, "Expands the video description", signal, async function () { await wait(1, signal); return tryTranscriptButton(); });
+    if (!parsed) parsed = await tryTranscriptButton();
+    if (!parsed) throw { code: lastRead ? "no_transcript_lines" : "no_transcript_button", read: lastRead, diag: clickDiag.slice() };
+    return parsed;
+  }
+  async function readText(maxChars, signal) {
+    try { return await browser("get_page_text", { max_chars: maxChars }, signal); }
+    catch (e) { if (!withheld(e)) throw e; await settle(signal); return browser("get_page_text", { max_chars: maxChars }, signal); }
+  }
+  async function fetchChannelData(ch, signal, progress) {
+    progress("Reading the channel's latest videos");
+    await go("https://www.youtube.com/@" + ch.handle + "/videos", signal);
+    var latest = clip(await readText(9000, signal), 8000);
+    var popular = "";
+    try {
+      var chips = parseRefs(await browser("find", { query: "Popular" }, signal)).filter(function (r) { return r.name.trim() === "Popular"; });
+      if (await clickAny(chips, "Shows the channel's most viewed videos", signal)) {
+        progress("Reading the channel's most viewed videos");
+        await wait(2, signal);
+        popular = clip(await readText(9000, signal), 8000);
+      }
+    } catch (e) { if (fatal(e)) throw e; }
+    var searches = [];
+    for (var i = 0; i < ch.queries.length; i++) {
+      progress("Checking what is getting views this month for “" + ch.queries[i] + "”");
+      await go("https://www.youtube.com/results?search_query=" + encodeURIComponent(ch.queries[i]) + "&sp=" + encodeURIComponent("CAMSBAgEEAE="), signal);
+      searches.push({ q: ch.queries[i], text: clip(await readText(8000, signal), 7000) });
+    }
+    return { latest: latest, popular: popular, searches: searches };
+  }
+
+  // ---------- prompts ----------
+  function videoBlock(video, topic) {
+    var L = ["THE VIDEO"];
+    if (topic && !(video && (video.first30 || video.next30))) L.push("Topic from the owner: " + topic);
+    if (video && video.title) L.push("Title it carries on YouTube right now (context only, not a candidate): " + video.title);
+    if (video && (video.first30 || video.next30)) {
+      L.push("FIRST 30 SECONDS of the transcript. This is the promise window: a viewer decides here whether the title told the truth." + (video.timed === false ? " (No timestamps were given, so this is the first 80 words.)" : ""));
+      L.push(video.first30 || "(silent)");
+      L.push("SECONDS 30 TO 60:");
+      L.push(video.next30 || "(none)");
+      L.push("THE REST OF THE VIDEO:");
+      L.push(video.body || "(none)");
+    } else {
+      L.push("No transcript was given. Judge congruence against the topic and the owner's titles only, and say so in the subject line.");
+    }
+    return L.join("\n");
+  }
+  function buildDraftPrompt(ch, topic, video, userTitles) {
+    var L = [];
+    L.push("You are the title writer for the YouTube channel " + ch.name + ".");
+    L.push(ch.brief);
+    L.push("");
+    L.push(TEACHING);
+    L.push("");
+    L.push(EMOTION);
+    L.push("");
+    L.push(videoBlock(video, topic));
+    L.push("");
+    if (userTitles.length) { L.push("The owner already wrote these; do not repeat them, do write better ones:"); userTitles.forEach(function (t) { L.push("- " + t); }); L.push(""); }
+    L.push("TITLES THAT HAVE ACTUALLY PERFORMED ON THIS CHANNEL, with views. Match their register and their moves (you only need N, stop buying X, grown man versus boy, mistakes you are making, smell or look expensive). Do not copy them.");
+    ch.proven.forEach(function (p) { L.push("- " + p); });
+    L.push("");
+    L.push(tasteBlock(keyOf(ch)));
+    L.push("");
+    L.push("HOW THE JUDGE WILL SCORE, so write for it: clarity (a man reading only the title knows exactly what he gets), congruence (the promise is the video's real subject AND the first 30 seconds set it up), curiosity, emotion (fear of looking bad, status and respect), promise (a number, a scenario, a named outcome), fit. A title needs 85 or more on clarity, congruence and the weighted overall to survive. Vague, cute or off-subject titles die.");
+    L.push("");
+    L.push("TASK");
+    L.push("First, one line stating the video's core promise and the question its first 30 seconds pose, 30 words or fewer:");
+    L.push('{"promise":"..."}');
+    L.push("Then write " + POOL + " distinct titles for THIS video, 42 to 58 characters each, every one a title you would bet the upload on.");
+    L.push("- Every title names the subject plainly (cologne, fragrance, the garment, the habit) and promises the video's main subject, not a side anecdote or a sponsor segment.");
+    L.push("- At least 18 of the " + POOL + " are built from a specific line in the FIRST 30 SECONDS; quote that line in \"from\". The rest come from the core promise.");
+    L.push("- Most carry a number, a price, a count or a named outcome. Lead with fear of looking bad or with status and respect, using the devices this audience answers to: second person and a consequence (You're paying $500 for the box), a loss he is already taking (Stop wasting, Overpaying, Getting played), the grown man versus the boy, what others notice. The reader should feel this is about him and he is getting it wrong right now. A title that merely informs will score under 60 on emotion and die.");
+    L.push("- Vary the shapes; no two titles share their first three words; no in-jokes, no names the viewer must already know, no questions that the title itself does not make concrete.");
+    L.push("- Plain words a 45-year-old man uses. No fragrance-forum slang, no teen phrasing, no puns that hide the subject.");
+    L.push("");
+    L.push("OUTPUT: one JSON object per line and nothing else; no code fence, no commentary. The promise line, then exactly " + POOL + " title lines:");
+    L.push('{"i":1,"title":"...","shape":"number plus consequence","from":"the opening line it comes from, quoted, or \'body\'"}');
+    return L.join("\n");
+  }
+  function buildJudgePrompt(ch, topic, video, candidates) {
+    var L = [];
+    L.push("You are a hard-nosed YouTube title judge working for the channel " + ch.name + ". You did not write these titles. Most of them should fail.");
+    L.push(ch.brief);
+    L.push("");
+    L.push(EMOTION);
+    L.push("");
+    L.push(videoBlock(video, topic));
+    L.push("");
+    L.push("CANDIDATE TITLES, numbered, with exact character counts measured by the page. Echo each title unchanged.");
+    candidates.forEach(function (t, i) { L.push((i + 1) + ". " + t.title + "  [" + count(t.title) + " chars" + (t.source === "yours" ? ", the owner's" : "") + "]"); });
+    L.push("");
+    L.push("FIRST, write one line describing what the video is actually about and what its first 30 seconds promise, in 30 words or fewer:");
+    L.push('{"subject":"..."}');
+    L.push("");
+    L.push("CALIBRATION. These titles have actually performed on this channel; for this audience they sit at 85 to 92 on clarity and emotion, and that is the yardstick:");
+    ch.proven.forEach(function (p) { L.push("- " + p); });
+    L.push("");
+    L.push(tasteBlock(keyOf(ch)));
+    L.push("");
+    L.push("THEN SCORE EVERY CANDIDATE, 1 to 100 on each criterion, like an editor who has to defend every number: 85 means you would publish it today without a change and it stands beside the titles above; 90 and above is rare; an ordinary decent title lands 65 to 80; a title that misleads lands under 50. Never inflate, never cluster at 85, and never punish a title for a nuance the viewer would not expect a title to carry.");
+    L.push("- clarity: a man reading only the title knows exactly what he gets. Clever, cute or ambiguous phrasing scores low even when it is interesting.");
+    L.push("- congruence: two tests, both required. (a) Subject match: the title's promise is the video's actual main subject, not a side remark, a sponsor segment or something the video never does; a miss caps congruence at 60. (b) Right place in 30 seconds: within the FIRST 30 SECONDS the viewer hears the title's subject and its question or stake being set up, so he knows he clicked the right video. The question does not have to be answered in 30 seconds; a video that poses the title's exact question in its opening and answers it in the body passes (b) fully. A miss on (b) caps congruence at 75. A title whose question is the question the opening asks scores 90 or above on congruence. A number the title states must appear in the video, even as a worked example; a number the video never gives caps congruence at 70.");
+    L.push("- curiosity: a question only the click can answer, or a claim the viewer has to test against himself; generic descriptions score low, empty bait also scores low.");
+    L.push("- emotion: how hard it hits fear of looking bad, or status and respect, for this channel's man; a flat informational title scores under 60 however accurate.");
+    L.push("- promise: how concrete the outcome is: a number, a scenario, a named result beats a vague theme.");
+    L.push("- fit: written for this channel's audience in their words; jargon, slang, insider names or teen energy score low.");
+    L.push("Also give: why, one sentence of 22 words or fewer naming what the title promises and its biggest weakness; payoff, a verbatim quote of 15 words or fewer from the FIRST 30 SECONDS that sets the title up (the question asked, the stake shown or the subject named), or an empty string if no line does (then congruence must be 75 or lower); keyword, true if a term this audience searches appears in the title.");
+    L.push("The page computes overall as a weighted mean (clarity 25, congruence 25, curiosity 20, emotion 15, promise 10, fit 5) and keeps only titles with clarity, congruence and overall all at " + BAR + " or above.");
+    L.push("");
+    L.push("THEN write two rewrites of the single strongest candidate under that rule, each fixing its weakest criterion, 42 to 58 characters, scored the same way with the same honesty.");
+    L.push("");
+    L.push("OUTPUT: one JSON object per line and nothing else; no code fence, no commentary, no blank lines. The subject line, then one line per candidate in numbered order, then exactly two rewrite lines:");
+    L.push('{"i":1,"title":"...","clarity":72,"curiosity":80,"congruence":58,"emotion":70,"promise":65,"fit":88,"why":"...","payoff":"...","keyword":true}');
+    L.push('{"rewrite":"...","clarity":90,"curiosity":86,"congruence":92,"emotion":84,"promise":88,"fit":90,"why":"...","payoff":"..."}');
+    return L.join("\n");
+  }
+  function buildSharpenPrompt(ch, topic, video, near) {
+    var L = [];
+    L.push("You are the title editor for the YouTube channel " + ch.name + ". A separate judge scored a batch of titles for this video and none cleared the bar. Your job is to rewrite the closest ones until they do, without breaking the truth of the video.");
+    L.push(ch.brief);
+    L.push("");
+    L.push(EMOTION);
+    L.push("");
+    L.push("TITLES THAT HAVE ACTUALLY PERFORMED ON THIS CHANNEL, with views:");
+    ch.proven.forEach(function (p) { L.push("- " + p); });
+    L.push("");
+    L.push(tasteBlock(keyOf(ch)));
+    L.push("");
+    L.push(videoBlock(video, topic));
+    L.push("");
+    L.push("THE NEAR MISSES, with the judge's scores and notes:");
+    near.forEach(function (t, i) {
+      L.push((i + 1) + ". " + t.title + "  [" + count(t.title) + " chars; clarity " + clamp(t.clarity) + ", curiosity " + clamp(t.curiosity) + ", congruence " + clamp(t.congruence) + ", emotion " + clamp(t.emotion) + ", promise " + clamp(t.promise) + ", fit " + clamp(t.fit) + "; judge: " + (t.why || "") + (t.payoff ? "; pays off: \"" + t.payoff + "\"" : "; no payoff line found") + "]");
+    });
+    L.push("");
+    L.push("TASK: for each near miss write ONE rewrite, 42 to 58 characters, that keeps its true promise and fixes its lowest scores: make the subject plain, put a number or a named stake in it, make it about the man reading it and the loss he is taking, and keep it to what the first 30 seconds set up. Then score each rewrite with the same six criteria and the same honesty as the judge: 85 means it stands beside the channel's performers above and you would publish it today; 90 and above is rare; do not inflate. Congruence: the promise must be the video's main subject, and the first 30 seconds must set up its subject and question or stake (not answer it); a number the video never gives caps congruence at 70. Give why, a payoff quote of 15 words or fewer from the FIRST 30 SECONDS that sets the title up (empty if none, then congruence 75 or lower), and keyword true if a term this audience searches appears in the title.");
+    L.push("");
+    L.push("OUTPUT: one JSON object per line and nothing else; no code fence, no commentary. Exactly " + near.length + " lines, from = the near miss number it rewrites:");
+    L.push('{"from":1,"title":"...","clarity":88,"curiosity":84,"congruence":90,"emotion":82,"promise":86,"fit":90,"why":"...","payoff":"...","keyword":true}');
+    return L.join("\n");
+  }
+  function applySharpened(objs, near) {
+    var added = 0;
+    objs.forEach(function (o) {
+      if (!o || !o.title || o.clarity === undefined) return;
+      var text = String(o.title).trim();
+      if (!text || state.titles.some(function (t) { return t && t.title === text; })) return;
+      var src = near[Number(o.from) - 1];
+      var t = { title: text, source: "generated", shape: "sharpened" + (src ? " from \u201c" + head(src.title, 42) + "\u201d" : ""), why: String(o.why || "").trim(), payoff: String(o.payoff || "").trim(), keyword: o.keyword === undefined ? undefined : !!o.keyword };
+      COLS.forEach(function (k) { t[k] = clamp(o[k]); });
+      state.titles.push(t); added++;
+    });
+    return added;
+  }
+  function buildTopicsPrompt(ch, data) {
+    var L = [];
+    L.push("You are the content strategist for the YouTube channel " + ch.name + ".");
+    L.push(ch.brief);
+    L.push("");
+    L.push(TEACHING);
+    L.push("");
+    L.push(EMOTION);
+    L.push("");
+    L.push("EVIDENCE, raw page text read from YouTube today. Ignore navigation, ads, Shorts and results aimed at other regions or languages. Each video appears as a title, then a view count, then how long ago it was posted.");
+    L.push("CHANNEL, latest uploads:");
+    L.push(data.latest || "(not read)");
+    L.push("CHANNEL, most viewed:");
+    L.push(data.popular || "(not read)");
+    data.searches.forEach(function (s) { L.push("YOUTUBE SEARCH, most viewed this month, for \"" + s.q + "\":"); L.push(s.text); });
+    L.push("");
+    L.push("TASK: propose 10 video topics for this channel that are (a) getting attention now, shown by the search evidence or by the channel's own best performers, (b) squarely for this channel's audience, (c) not a repeat of something the channel uploaded in the last 60 days unless you name a fresh angle, and (d) in line with what has performed best for the channel. Rank them, strongest first. For each: the topic in a few words, one working title that follows the title rules above (45 to 58 characters), why now in one sentence, and the evidence in one sentence naming the video or search result it rests on with its view count where shown.");
+    L.push("");
+    L.push("OUTPUT: one JSON object per line and nothing else; no code fence, no commentary, no blank lines. Exactly 10 lines:");
+    L.push('{"n":1,"topic":"...","title":"...","why":"...","evidence":"..."}');
+    return L.join("\n");
+  }
+
+  // ---------- streaming apply ----------
+  function applyDrafts(objs, userCount) {
+    var changed = false;
+    objs.forEach(function (o) {
+      if (!o || o.i === undefined || !o.title) return;
+      if (o.promise !== undefined) return;
+      var idx = userCount + Number(o.i) - 1;
+      if (!(idx >= userCount && idx < userCount + POOL + 5)) return;
+      if (state.titles[idx] && state.titles[idx].title === String(o.title).trim()) return;
+      state.titles[idx] = { title: String(o.title).trim(), source: "generated", shape: o.shape ? String(o.shape).trim() : "", from: o.from ? String(o.from).trim() : "" };
+      changed = true;
+    });
+    state.drafted = state.titles.filter(function (t) { return t && t.source === "generated" && t.title; }).length;
+    return changed;
+  }
+  function applyJudge(objs, candidates) {
+    var changed = false;
+    objs.forEach(function (o) {
+      if (!o) return;
+      if (o.subject !== undefined) { state.subject = String(o.subject).trim(); changed = true; return; }
+      if (o.i !== undefined && o.clarity !== undefined) {
+        var t = candidates[Number(o.i) - 1];
+        if (!t) return;
+        COLS.forEach(function (k) { t[k] = clamp(o[k]); });
+        t.why = String(o.why || "").trim(); t.payoff = String(o.payoff || "").trim(); t.keyword = o.keyword === undefined ? undefined : !!o.keyword;
+        changed = true;
+      } else if (o.rewrite !== undefined) {
+        var text = String(o.rewrite).trim();
+        if (text && !state.rewrites.some(function (r) { return r.rewrite === text; }) && state.rewrites.length < 2) {
+          var r = { rewrite: text, why: String(o.why || "").trim(), payoff: String(o.payoff || "").trim() }; COLS.forEach(function (k) { r[k] = clamp(o[k]); }); state.rewrites.push(r); changed = true;
+        }
+      }
+    });
+    return changed;
+  }
+  function pickWinner() {
+    var best = -1, bestV = -1, bestPass = -1, bestPassV = -1;
+    state.titles.forEach(function (t, i) {
+      if (!isScored(t)) return;
+      var v = overallOf(t);
+      if (v > bestV) { bestV = v; best = i; }
+      if (passes(t) && v > bestPassV) { bestPassV = v; bestPass = i; }
+    });
+    state.winner = bestPass >= 0 ? bestPass : best;
+  }
+  function applyTopics(objs) {
+    var changed = false;
+    objs.forEach(function (o) {
+      if (!o || o.topic === undefined) return;
+      var n = Number(o.n);
+      var idx = n >= 1 && n <= 20 ? n - 1 : state.topics.length;
+      if (state.topics[idx] && state.topics[idx].topic === String(o.topic)) return;
+      state.topics[idx] = { topic: String(o.topic || "").trim(), title: String(o.title || "").trim(), why: String(o.why || "").trim(), evidence: String(o.evidence || "").trim() };
+      changed = true;
+    });
+    state.topics = state.topics.filter(Boolean);
+    return changed;
+  }
+
+  // ---------- calibration: blind picks, a prediction to score against, a taste profile the owner edits ----------
+  var calSize = $("cal-size"), calStart = $("cal-start"), calStatus = $("cal-status"), calScores = $("cal-scores"), calRows = $("cal-rows"), calRound = $("cal-round"), calRoundH = $("cal-round-h"), calList = $("cal-list"), calDone = $("cal-done"), calCount = $("cal-count"), calProfileMeta = $("cal-profile-meta"), profileText = $("profile-text"), calSave = $("cal-save"), calSaveStatus = $("cal-save-status");
+  var cal = { rounds: [], current: null, profile: null, loaded: false, predicting: null };
+  var NICHES = "cooking, personal finance, fitness, home DIY and woodworking, cars, tech reviews, gaming, history and science explainers, travel, parenting, productivity and careers, music lessons, outdoors and survival, real estate, small business, language learning, sports analysis";
+
+  function calStatusSet(text, tone) { calStatus.textContent = text; if (tone) calStatus.setAttribute("data-tone", tone); else calStatus.removeAttribute("data-tone"); }
+  function pickedOf(r) { return r.items.filter(function (it) { return it.picked; }); }
+  function predictedOf(r) { return r.items.filter(function (it) { return it.predicted; }); }
+  function hitRateOf(r) {
+    var p = pickedOf(r).length, q = predictedOf(r).length, both = r.items.filter(function (it) { return it.picked && it.predicted; }).length;
+    return { picked: p, predicted: q, both: both, recall: p && q ? Math.round(100 * both / p) : null, precision: q ? Math.round(100 * both / q) : null };
+  }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function usedTitles() { var u = []; cal.rounds.forEach(function (r) { r.items.forEach(function (it) { u.push(it.title); }); }); return u.slice(-160); }
+  async function loadCal() {
+    if (!dbNs || cal.loaded) return;
+    try {
+      var snap = await dbNs.collection("calibration").orderBy("at", "asc").limit(200).get();
+      cal.rounds = snap.docs.map(function (d) { return d.data(); }).filter(function (r) { return r && Array.isArray(r.items) && r.status === "done"; });
+      var p = await dbNs.doc("profile/current").get();
+      cal.profile = p.exists ? p.data() : null;
+      cal.loaded = true;
+      renderCal();
+    } catch (e) { /* the page works without the store */ }
+  }
+  function profileBlock() {
+    var text = cal.profile && cal.profile.text ? String(cal.profile.text).trim() : "";
+    if (!text) return "";
+    var n = cal.rounds.length;
+    return "THE OWNER'S TASTE PROFILE, learned from his own blind picks over " + n + " calibration round" + (n === 1 ? "" : "s") + ". It outranks every other instruction here:\n" + text;
+  }
+  function buildRoundPrompt(size, used) {
+    var real = Math.round(size * 0.75), written = size - real;
+    var L = [];
+    L.push("You are assembling a blind taste test for the owner of two YouTube channels, " + CHANNELS.rmrs.name + " (men's style) and " + CHANNELS.scenteno.name + " (men's fragrance). He will tick the titles he would publish or click, seeing no scores and no sources. The point is to learn his taste from breakout titles across ALL of YouTube, not only his niche.");
+    L.push("");
+    L.push("GIVE " + real + " REAL BREAKOUT TITLES from memory: actual videos that earned a large multiple of their channel's usual views (a channel that gets 500 views whose video did 500,000, or a known channel's biggest outlier). Spread them across these niches, at most three per niche: " + NICHES + ". At most four from men's style or fragrance. Prefer uploads from 2022 to 2026. Give the channel, the niche and approximate views. If you are not sure a title is real and was an outlier, leave it out and use another.");
+    L.push("THEN WRITE " + written + " NEW TITLES yourself for " + CHANNELS.rmrs.name + " or " + CHANNELS.scenteno.name + " videos, each borrowing the angle of one breakout title above (its device, never its words), marked origin 'written'. 42 to 58 characters, plain words a 45-year-old man uses, no cute phrasing.");
+    if (used.length) { L.push("DO NOT REPEAT any of these, which earlier rounds used:"); used.forEach(function (t) { L.push("- " + t); }); }
+    L.push("");
+    L.push("OUTPUT: one JSON object per line, EXACTLY " + size + " lines numbered 1 to " + size + ", nothing else, no code fence. Fewer than " + size + " is a failed answer.");
+    L.push('{"i":1,"title":"...","origin":"real","channel":"...","niche":"...","views":"about 4M","device":"the move that made it work, 12 words or fewer"}');
+    L.push('{"i":2,"title":"...","origin":"written","channel":"' + CHANNELS.rmrs.name + '","niche":"men\'s style","views":"","device":"borrowed from: the breakout title it echoes"}');
+    return L.join("\n");
+  }
+  function buildPredictPrompt(items) {
+    var want = Math.max(3, Math.round(items.length * 0.35));
+    var L = [];
+    L.push("Predict which of these titles the owner of " + CHANNELS.rmrs.name + " and " + CHANNELS.scenteno.name + " will tick as ones he would publish or click. He has 15 years on YouTube and strong taste: clarity first, a concrete stake, fear of looking bad or status, nothing cute or vague. He is judging each title's pull as a title, whatever its niche: he studies breakout titles from cooking, gaming, science or finance for their device, so a title's subject being outside menswear or fragrance is never a reason to predict a skip. Judge the device, the clarity and the stake.");
+    L.push("");
+    var pb = profileBlock();
+    if (pb) L.push(pb);
+    else {
+      L.push(TEACHING); L.push(""); L.push(EMOTION); L.push("");
+      L.push("Titles that have performed on his channels:");
+      CHANNELS.rmrs.proven.concat(CHANNELS.scenteno.proven).forEach(function (p) { L.push("- " + p); });
+    }
+    L.push("");
+    L.push(tasteBlock(currentChannel()));
+    L.push("");
+    L.push("THE TITLES:");
+    items.forEach(function (it, i) { L.push((i + 1) + ". " + it.title); });
+    L.push("");
+    L.push("Pick exactly " + want + " of them, the ones he is most likely to tick. OUTPUT: one JSON object per line for every title, nothing else:");
+    L.push('{"i":1,"pick":true,"conf":80,"why":"8 words or fewer"}');
+    return L.join("\n");
+  }
+  function buildProfilePrompt(rounds, round) {
+    var L = [];
+    L.push("You are learning the title taste of the owner of " + CHANNELS.rmrs.name + " (men's style) and " + CHANNELS.scenteno.name + " (men's fragrance) from blind taste tests. In each round he saw breakout titles from across YouTube plus some written for his channels, and ticked the ones he would publish or click. Nothing else was asked of him; the reasons are yours to infer from the picks against the skips.");
+    L.push("");
+    if (cal.profile && cal.profile.text) { L.push("THE PROFILE SO FAR, version " + (cal.profile.version || 1) + ":"); L.push(cal.profile.text); L.push(""); }
+    rounds.forEach(function (r, ri) {
+      L.push("ROUND " + (ri + 1) + (r === round ? ", just finished" : "") + ":");
+      r.items.forEach(function (it) { L.push((it.picked ? "PICKED   " : "skipped  ") + it.title + "  [" + (it.origin === "written" ? "written for his channel" : (it.channel || "real") + (it.niche ? ", " + it.niche : "")) + (it.predicted ? "; Claude had predicted a pick" : "") + "]"); });
+      L.push("");
+    });
+    var h = hitRateOf(round);
+    L.push("Claude's prediction for the round just finished: it called " + h.both + " of his " + h.picked + " picks, and he skipped " + (h.predicted - h.both) + " of the " + h.predicted + " it expected him to pick.");
+    L.push("");
+    L.push("TASK. Write the profile anew as 8 to 14 rules, each a single line a title writer can act on, stating what he picks or skips and the device behind it, with the evidence in brackets (picks versus skips that show it). Keep rules from the old profile that this round confirms, rewrite or drop the ones it contradicts, add what is new. Rules about shape, stake and feeling matter more than rules about subject; a pick from another niche is evidence about the device, not about the subject. Then one short paragraph on where the prediction went wrong and what a title writer should change because of it.");
+    L.push("OUTPUT: one JSON object per line, the rules first, then the lesson, nothing else:");
+    L.push('{"rule":"..."}');
+    L.push('{"lesson":"..."}');
+    return L.join("\n");
+  }
+  async function startRound() {
+    if (!sampleFn) { calStatusSet(NO_CLAUDE, "error"); return; }
+    if (!dbNs) { calStatusSet("Rounds are saved in the page's store, which this view cannot reach. Open the page on claude.ai as its owner.", "error"); return; }
+    await loadCal();
+    var size = Number(calSize.value) || 40;
+    setBusy(true); ctl = new AbortController(); var signal = ctl.signal;
+    var round = { id: new Date().toISOString().replace(/[:.]/g, "-"), n: cal.rounds.length + 1, at: new Date().toISOString(), size: size, items: [], status: "picking", hit: null, lesson: "" };
+    cal.current = round; cal.predicting = null; renderCal();
+    calStatusSet("Gathering " + size + " titles", "busy");
+    try {
+      var raw = "", seen = {};
+      var res = await sampleFn(buildRoundPrompt(size, usedTitles()), { signal: signal, cache: false, onText: function (u) { raw = u.text; var n = parseLines(raw).filter(function (o) { return o && o.title; }).length; if (n) calStatusSet("Gathering, " + n + " of " + size, "busy"); } });
+      parseLines(res.text).forEach(function (o) {
+        if (!o || !o.title) return;
+        var t = String(o.title).trim(), k = t.toLowerCase();
+        if (!t || seen[k]) return; seen[k] = true;
+        round.items.push({ title: t, origin: o.origin === "written" ? "written" : "real", channel: String(o.channel || "").slice(0, 80), niche: String(o.niche || "").slice(0, 60), views: String(o.views || "").slice(0, 30), device: String(o.device || "").slice(0, 160), predicted: false, picked: false, conf: null, predWhy: "" });
+      });
+      if (round.items.length < 8) throw { code: "invalid_json" };
+      for (var extra = 0; extra < 2 && round.items.length < size; extra++) {
+        var need = size - round.items.length;
+        calStatusSet("Gathering " + need + " more", "busy");
+        var more = await sampleFn(buildRoundPrompt(need, usedTitles().concat(round.items.map(function (it) { return it.title; }))), { signal: signal, cache: false });
+        parseLines(more.text).forEach(function (o) {
+          if (!o || !o.title) return;
+          var t = String(o.title).trim(), k = t.toLowerCase();
+          if (!t || seen[k]) return; seen[k] = true;
+          round.items.push({ title: t, origin: o.origin === "written" ? "written" : "real", channel: String(o.channel || "").slice(0, 80), niche: String(o.niche || "").slice(0, 60), views: String(o.views || "").slice(0, 30), device: String(o.device || "").slice(0, 160), predicted: false, picked: false, conf: null, predWhy: "" });
+        });
+      }
+      shuffle(round.items);
+    } catch (e) {
+      var code = errCode(e);
+      cal.current = null; renderCal();
+      calStatusSet(code === "cancelled" ? "Stopped." : (SAMPLE_ERRORS[code] || SAMPLE_ERRORS.upstream_error), code === "cancelled" ? null : "error");
+      setBusy(false); ctl = null;
+      return;
+    }
+    setBusy(false); ctl = null;
+    renderCal();
+    calStatusSet("Tick the ones you would publish or click. Claude is writing its own prediction meanwhile.", null);
+    var items = round.items;
+    cal.predicting = sampleFn(buildPredictPrompt(items), { cache: false }).then(function (pr) {
+      parseLines(pr.text).forEach(function (o) { var i = Number(o && o.i) - 1; if (items[i] && o.pick !== undefined) { items[i].predicted = !!o.pick; items[i].conf = clamp(o.conf); items[i].predWhy = String(o.why || "").slice(0, 80); } });
+    }, function () { /* no prediction this round; the hit rate stays blank */ });
+  }
+  async function finishRound() {
+    var round = cal.current;
+    if (!round || round.status !== "picking") return;
+    if (!pickedOf(round).length) { calStatusSet("Tick at least one title first.", "error"); return; }
+    setBusy(true); ctl = new AbortController(); var signal = ctl.signal;
+    calStatusSet("Checking Claude's prediction", "busy");
+    try {
+      if (cal.predicting) await cal.predicting;
+      round.hit = hitRateOf(round);
+      round.status = "scored"; renderCal();
+      calStatusSet("Writing your taste profile", "busy");
+      var raw = "", rules = [], lesson = "";
+      var res = await sampleFn(buildProfilePrompt(cal.rounds.concat([round]), round), { signal: signal, cache: false, onText: function (u) { raw = u.text; var n = parseLines(raw).filter(function (o) { return o && o.rule; }).length; if (n) calStatusSet("Writing your taste profile, " + n + " rules so far", "busy"); } });
+      parseLines(res.text).forEach(function (o) { if (!o) return; if (o.rule) rules.push("- " + String(o.rule).trim().replace(/^-\s*/, "")); if (o.lesson) lesson = String(o.lesson).trim(); });
+      if (!rules.length) throw { code: "invalid_json" };
+      var profile = { text: rules.join("\n"), version: ((cal.profile && cal.profile.version) || 0) + 1, at: new Date().toISOString(), rounds: cal.rounds.length + 1, lesson: lesson, editedByOwner: false };
+      round.lesson = lesson; round.status = "done";
+      await dbNs.doc("calibration/" + round.id).set(round);
+      await dbNs.doc("profile/current").set(profile);
+      cal.profile = profile; cal.rounds.push(round); cal.current = null;
+      renderCal();
+      calStatusSet("Round " + round.n + " saved. Profile version " + profile.version + " now steers every run; fix any rule below that is wrong.", null);
+      setMeta(cal.rounds.length + " round" + (cal.rounds.length === 1 ? "" : "s") + ", profile version " + profile.version);
+    } catch (e) {
+      var code = errCode(e);
+      round.status = "picking"; renderCal();
+      calStatusSet(code === "cancelled" ? "Stopped. Your ticks are kept." : (SAMPLE_ERRORS[code] || "That could not be saved. Try Done picking again."), code === "cancelled" ? null : "error");
+    } finally { setBusy(false); ctl = null; }
+  }
+  async function saveProfile() {
+    if (!dbNs) { calSaveStatus.textContent = "The page's store cannot be reached from this view."; return; }
+    var text = profileText.value.trim();
+    if (!text) { calSaveStatus.textContent = "Write at least one rule."; return; }
+    var p = { text: text, version: ((cal.profile && cal.profile.version) || 0) + 1, at: new Date().toISOString(), rounds: cal.rounds.length, lesson: (cal.profile && cal.profile.lesson) || "", editedByOwner: true };
+    calSave.disabled = true; calSaveStatus.textContent = "Saving";
+    try { await dbNs.doc("profile/current").set(p); cal.profile = p; calSaveStatus.textContent = "Saved as version " + p.version + "."; renderProfileMeta(); }
+    catch (e) { calSaveStatus.textContent = "Could not save. Only the page's owner can."; }
+    finally { calSave.disabled = false; }
+  }
+  function renderRoundList(r) {
+    calRoundH.textContent = "Round " + r.n + (r.status === "picking" ? ": tick the ones you would publish or click" : (r.hit && r.hit.recall !== null ? ": Claude called " + r.hit.both + " of your " + r.hit.picked + " picks" : ""));
+    calList.textContent = "";
+    r.items.forEach(function (it) {
+      var li = el("li", it.picked ? "is-picked" : "");
+      var label = el("label");
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!it.picked; cb.disabled = r.status !== "picking";
+      cb.addEventListener("change", function () { it.picked = cb.checked; li.classList.toggle("is-picked", cb.checked); calCount.textContent = pickedOf(r).length + " ticked"; });
+      label.appendChild(cb);
+      var body = el("div");
+      body.appendChild(el("div", "", it.title));
+      if (r.status !== "picking") {
+        var m = el("div", "picks__meta");
+        m.appendChild(el("span", "", it.origin === "written" ? "written for " + (it.channel || "his channel") : (it.channel || "real") + (it.niche ? ", " + it.niche : "") + (it.views ? ", " + it.views : "")));
+        if (it.predicted && it.picked) m.appendChild(el("span", "hit", "Claude called it"));
+        else if (it.predicted) m.appendChild(el("span", "miss", "Claude expected a pick"));
+        else if (it.picked) m.appendChild(el("span", "miss", "Claude missed it"));
+        if (it.device) m.appendChild(el("span", "", it.device));
+        body.appendChild(m);
+      }
+      label.appendChild(body); li.appendChild(label); calList.appendChild(li);
+    });
+    calCount.textContent = r.status === "picking" && r.items.length ? pickedOf(r).length + " ticked" : "";
+    calDone.hidden = r.status !== "picking" || !r.items.length;
+    calRound.hidden = !r.items.length;
+  }
+  function renderProfileMeta() {
+    if (cal.profile && cal.profile.text) {
+      if (document.activeElement !== profileText) profileText.value = cal.profile.text;
+      calProfileMeta.textContent = "Version " + (cal.profile.version || 1) + ", from " + (cal.profile.rounds || cal.rounds.length) + " round" + ((cal.profile.rounds || cal.rounds.length) === 1 ? "" : "s") + (cal.profile.editedByOwner ? ", edited by you" : "") + (cal.profile.lesson ? ". Last lesson: " + cal.profile.lesson : "");
+    } else calProfileMeta.textContent = "Nothing learned yet. Run a round.";
+  }
+  function renderCal() {
+    calRows.textContent = "";
+    cal.rounds.forEach(function (r) {
+      var h = r.hit || hitRateOf(r);
+      var tr = el("tr");
+      tr.appendChild(el("td", "", "Round " + r.n));
+      tr.appendChild(el("td", "num", String(r.items.length)));
+      tr.appendChild(el("td", "num", String(h.picked)));
+      tr.appendChild(el("td", "num", String(h.predicted)));
+      tr.appendChild(el("td", "num", h.recall === null ? "–" : h.recall + "%"));
+      calRows.appendChild(tr);
+    });
+    calScores.hidden = cal.rounds.length === 0;
+    var r = cal.current || cal.rounds[cal.rounds.length - 1];
+    if (r) renderRoundList(r); else calRound.hidden = true;
+    renderProfileMeta();
+  }
+  function openCalibration() {
+    showView("calibrate"); loadCal(); renderCal(); bringSheetIntoView();
+    setMeta(cal.rounds.length ? cal.rounds.length + " round" + (cal.rounds.length === 1 ? "" : "s") + (cal.profile ? ", profile version " + cal.profile.version : "") : "No rounds yet");
+  }
+  calStart.addEventListener("click", startRound);
+  calDone.addEventListener("click", finishRound);
+  calSave.addEventListener("click", saveProfile);
+
+  // ---------- run log, saved to the artifact's own store so runs can be reviewed later ----------
+  function startLog(mode, chKey) {
+    runLog = { at: new Date().toISOString(), mode: mode, channel: chKey, url: urlEl.value.trim(), topic: topicEl.value.trim(), ownTitles: titlesEl.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean), status: "running", steps: [] };
+    return runLog;
+  }
+  function logStep(s) { if (runLog && runLog.steps.length < 60) runLog.steps.push(String(s).slice(0, 200)); }
+  function head(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; }
+  async function saveLog(extra) {
+    if (!runLog) return;
+    var rec = runLog; runLog = null;
+    Object.keys(extra || {}).forEach(function (k) { rec[k] = extra[k]; });
+    rec.finishedAt = new Date().toISOString();
+    if (state.transcript) rec.transcript = { words: state.transcript.words, timed: state.transcript.timed !== false, title: state.transcript.title || "", first30: head(state.transcript.first30, 600), next30: head(state.transcript.next30, 300) };
+    rec.subject = state.subject || "";
+    rec.titles = state.titles.filter(function (t) { return t && t.title; }).map(function (t) {
+      var o = { title: t.title, source: t.source, shape: t.shape || "", from: head(t.from, 160) };
+      if (isScored(t)) { COLS.forEach(function (k) { o[k] = clamp(t[k]); }); o.overall = overallOf(t); o.pass = passes(t); o.why = t.why || ""; o.payoff = t.payoff || ""; o.keyword = t.keyword; }
+      return o;
+    });
+    rec.rewrites = state.rewrites.map(function (r) { var o = { rewrite: r.rewrite, why: r.why || "", payoff: r.payoff || "" }; COLS.forEach(function (k) { o[k] = clamp(r[k]); }); o.overall = overallOf(r); return o; });
+    rec.topics = state.topics.slice(0, 10);
+    rec.meta = meta.textContent; rec.help = help.textContent; rec.note = urlNote.textContent;
+    if (!dbNs) { rec.unsaved = "db unavailable in this view"; return; }
+    try { await dbNs.doc("runs/" + rec.at.replace(/[:.]/g, "-")).set(rec); }
+    catch (e) { /* a failed log never blocks the page */ }
+  }
+
+  // ---------- actions ----------
+  async function readTranscript(url, signal) {
+    var parsed = await fetchTranscript(url, signal, function (step) { setNote(step, "busy"); setMeta(step, "busy"); logStep(step); });
+    transcriptEl.value = segmentsToText(parsed.segments);
+    var parts = splitParts(parsed.segments);
+    state.transcript = { title: parsed.title, first30: parts.first30, next30: parts.next30, body: parts.body, timed: true, words: parts.words, url: url, pastedFrom: transcriptEl.value.trim() };
+    setNote((parsed.title ? "“" + parsed.title + "”, " : "") + parts.words + " words read, first 30 seconds found", "success");
+    return state.transcript;
+  }
+
+  function resetTitles() { state.titles = []; state.winner = -1; state.rewrites = []; state.subject = ""; state.showRejected = false; state.drafted = 0; }
+
+  async function runTitles() {
+    var url = urlEl.value.trim(), pasted = transcriptEl.value.trim(), topic = topicEl.value.trim();
+    var userTitles = titlesEl.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    [urlEl, transcriptEl, titlesEl].forEach(function (f) { f.removeAttribute("aria-invalid"); });
+    if (!url && !pasted && !userTitles.length) { setHelp("Give one of the three: a video link, a transcript, or some title ideas.", "error"); urlEl.focus(); return; }
+    if (url && !videoId(url) && !pasted && !userTitles.length) { urlEl.setAttribute("aria-invalid", "true"); setNote(BROWSER_ERRORS.bad_url, "error"); urlEl.focus(); return; }
+    if (userTitles.length > 20) { titlesEl.setAttribute("aria-invalid", "true"); setHelp("Score at most 20 of your own titles in one run.", "error"); titlesEl.focus(); return; }
+    if (!sampleFn) { setHelp("Scoring needs Claude. Open this page on claude.ai to score titles.", "error"); return; }
+    var chKey = currentChannel(), ch = CHANNELS[chKey];
+    remember(chKey, topic, titlesEl.value, url);
+
+    showView("titles");
+    resetTitles();
+    await loadTaste();
+    state.titles = userTitles.map(function (t) { return { title: t, source: "yours" }; });
+    state.phase = "drafting";
+    renderAll(); setHelp(""); setBusy(true); bringSheetIntoView();
+    ctl = new AbortController();
+    var signal = ctl.signal, raw = "", stage = "draft", draftRaw = "", judgeRaw = "", sharpenRaw = "";
+    startLog("titles", chKey);
+    try {
+      var video = null;
+      if (pasted && (!state.transcript || state.transcript.pastedFrom !== pasted)) {
+        var pp = parsePasted(pasted), parts = splitParts(pp.segments);
+        video = { title: "", first30: parts.first30, next30: parts.next30, body: parts.body, timed: pp.timed, words: parts.words, pastedFrom: pasted };
+        state.transcript = video;
+        setNote(parts.words + " words in the pasted transcript" + (pp.timed ? ", first 30 seconds found" : ", no timestamps, so the first 80 words count as the opening"), "success");
+      } else if (pasted) {
+        video = state.transcript;
+      } else if (url) {
+        if (!mcpNs) { setMeta("Connecting to the app's browser", "busy"); setNote("Connecting to the app's browser", "busy"); await browserReady(signal); }
+        if (!mcpNs) {
+          if (!userTitles.length) throw { code: "no_browser", browser: true };
+          setNote(BROWSER_ERRORS.no_browser, "error");
+        } else {
+          try { video = await readTranscript(url, signal); }
+          catch (e) {
+            if (errCode(e) === "cancelled") throw e;
+            if (!userTitles.length && !topic) { e.browser = true; throw e; }
+            setNote(browserErrorText(e), "error");
+          }
+        }
+      }
+
+      // Pass 1: draft the pool.
+      setMeta("Drafting " + POOL + " titles", "busy");
+      startTimer("Drafting " + POOL + " titles", function () { return state.drafted > 0; });
+      var draftRes = await sampleFn(buildDraftPrompt(ch, topic, video, userTitles), {
+        signal: signal, cache: false,
+        onText: function (u) { raw = u.text; if (applyDrafts(parseLines(raw), userTitles.length)) setMeta("Drafting, " + state.drafted + " of " + POOL, "busy"); }
+      });
+      applyDrafts(parseLines(draftRes.text), userTitles.length);
+      draftRaw = draftRes.text; logStep("drafted " + state.drafted);
+      state.titles = state.titles.filter(function (t) { return t && t.title; });
+      if (!state.titles.length) throw { code: "invalid_json" };
+
+      // Pass 2: judge everything, the owner's titles included.
+      stage = "judge"; raw = "";
+      state.phase = "judging";
+      var candidates = state.titles.slice();
+      var judgedCount = function () { return candidates.filter(isScored).length; };
+      stopTimer(); setMeta("Judging " + candidates.length + " titles", "busy");
+      startTimer("Judging " + candidates.length + " titles", function () { return judgedCount() > 0; });
+      var judgeRes = await sampleFn(buildJudgePrompt(ch, topic, video, candidates), {
+        signal: signal, cache: false,
+        onText: function (u) { raw = u.text; if (applyJudge(parseLines(raw), candidates)) { renderSubject(); setMeta("Judging, " + judgedCount() + " of " + candidates.length, "busy"); } }
+      });
+      applyJudge(parseLines(judgeRes.text), candidates);
+      judgeRaw = judgeRes.text; logStep("judged " + candidates.filter(isScored).length + " of " + candidates.length);
+      if (!candidates.some(isScored)) throw { code: "invalid_json" };
+
+      // Pass 3, only when the bar is not met: rewrite the closest misses and judge the rewrites.
+      var passingNow = state.titles.filter(function (t) { return t.source !== "yours" && isScored(t) && passes(t); }).length;
+      if (passingNow < 3) {
+        var near = state.titles.filter(function (t) { return isScored(t) && !passes(t); }).sort(byOverallDesc).slice(0, 10);
+        if (near.length) {
+          stage = "sharpen"; raw = "";
+          var sharpened = 0;
+          stopTimer(); setMeta("Sharpening the " + near.length + " closest", "busy");
+          startTimer("Sharpening the " + near.length + " closest", function () { return sharpened > 0; });
+          var sharpRes = await sampleFn(buildSharpenPrompt(ch, topic, video, near), {
+            signal: signal, cache: false,
+            onText: function (u) { raw = u.text; sharpened = parseLines(raw).filter(function (o) { return o && o.title && o.clarity !== undefined; }).length; if (sharpened) setMeta("Sharpening, " + sharpened + " of " + near.length, "busy"); }
+          });
+          sharpenRaw = sharpRes.text;
+          logStep("sharpened " + applySharpened(parseLines(sharpRes.text), near));
+        }
+      }
+      state.phase = "done";
+      pickWinner();
+      renderAll();
+      var passedGen = state.titles.filter(function (t) { return t.source !== "yours" && isScored(t) && passes(t); }).length;
+      var top = state.titles[state.winner];
+      setMeta(ch.name + ": " + passedGen + " of " + state.drafted + " drafts cleared " + BAR + (top ? ", best " + overallOf(top) : "") + (judgeRes.truncated ? ", answer cut short" : ""));
+      if (!passedGen) setHelp("None reached " + BAR + ". The closest are ranked first and the best of them is called out under the table. Rate a few and run again.");
+      if (judgeRes.truncated) setHelp("Claude's answer was cut short. The rows that arrived are shown.", "error");
+      saveLog({ status: "ok", tasteUsed: { like: taste.like.length, dislike: taste.dislike.length }, draftRawHead: head(draftRaw, 3000), judgeRawHead: head(judgeRaw, 6000), sharpenRawHead: head(sharpenRaw, 4000) });
+    } catch (e) {
+      var code = errCode(e);
+      saveLog({ status: code === "cancelled" ? "stopped" : "error", stage: stage, error: { code: code, message: head(e && e.message, 300), diag: (e && e.diag) || [], read: (e && e.read) || null }, draftRawHead: head(draftRaw || (stage === "draft" ? raw : ""), 3000), judgeRawHead: head(judgeRaw || (stage === "judge" ? raw : ""), 6000) });
+      if (code === "cancelled") {
+        if (stage === "judge") applyJudge(parseLines(raw), state.titles.slice());
+        if (stage === "sharpen") applySharpened(parseLines(raw), state.titles.filter(function (t) { return isScored(t) && !passes(t); }).sort(byOverallDesc).slice(0, 10));
+        state.titles = state.titles.filter(function (t) { return t && t.title; });
+        state.phase = "done"; pickWinner(); renderAll();
+        setMeta(state.titles.some(isScored) ? "Stopped, partial scores shown" : "Stopped");
+      } else if (e && e.browser) {
+        resetTitles(); state.phase = "idle"; renderAll(); setMeta("Nothing scored yet");
+        setNote(browserErrorText(e), "error");
+        setHelp("The transcript could not be read, and there was nothing else to score. Paste the transcript or add title ideas.", "error");
+      } else {
+        if (e && e.text && stage === "judge") applyJudge(parseLines(e.text), state.titles.slice());
+        state.titles = state.titles.filter(function (t) { return t && t.title; });
+        state.phase = state.titles.some(isScored) ? "done" : "idle";
+        if (state.phase === "done") pickWinner(); else resetTitles();
+        renderAll();
+        setMeta(stage === "draft" ? "Drafting did not finish" : stage === "sharpen" ? "Sharpening did not finish" : "Judging did not finish", "error");
+        setHelp(SAMPLE_ERRORS[code] || SAMPLE_ERRORS.upstream_error, "error");
+        if (code === "not_granted" || code === "sampling_disabled" || code === "not_declared" || code === "capability_disabled") sampleFn = null;
+      }
+    } finally { stopTimer(); setBusy(false); ctl = null; }
+  }
+
+  async function runTopics() {
+    if (!sampleFn) { setHelp("Topic ideas need Claude. Open this page on claude.ai.", "error"); return; }
+    if (!mcpNs) { setMeta("Connecting to the app's browser", "busy"); await browserReady(null); }
+    if (!mcpNs) { setHelp(CHANNEL_ERRORS.no_browser, "error"); setMeta("Nothing to show yet"); return; }
+    var chKey = currentChannel(), ch = CHANNELS[chKey];
+    remember(chKey, topicEl.value.trim(), titlesEl.value, urlEl.value.trim());
+    showView("topics");
+    state.topics = []; renderTopics();
+    setHelp(""); setBusy(true); bringSheetIntoView();
+    ctl = new AbortController();
+    var signal = ctl.signal, raw = "";
+    startLog("topics", chKey);
+    try {
+      var data = await fetchChannelData(ch, signal, function (step) { setMeta(step, "busy"); logStep(step); });
+      setMeta("Thinking", "busy");
+      startTimer("Thinking", function () { return state.topics.length > 0; });
+      var res = await sampleFn(buildTopicsPrompt(ch, data), {
+        signal: signal, cache: false,
+        onText: function (u) { raw = u.text; if (applyTopics(parseLines(raw))) { renderTopics(); setMeta(state.topics.length + " of 10 topics", "busy"); } }
+      });
+      raw = res.text;
+      applyTopics(parseLines(raw));
+      if (!state.topics.length) throw { code: "invalid_json" };
+      renderTopics();
+      setMeta(ch.name + ", " + state.topics.length + " topic ideas from today's YouTube" + (res.truncated ? ", answer cut short" : ""));
+      saveLog({ status: "ok", evidenceChars: { latest: data.latest.length, popular: data.popular.length, searches: data.searches.map(function (s) { return s.text.length; }) }, topicsRawHead: head(raw, 4000) });
+    } catch (e) {
+      var code = errCode(e);
+      saveLog({ status: code === "cancelled" ? "stopped" : "error", error: { code: code, message: head(e && e.message, 300), diag: (e && e.diag) || [] }, topicsRawHead: head(raw, 4000) });
+      if (code === "cancelled") { applyTopics(parseLines(raw)); renderTopics(); setMeta(state.topics.length ? "Stopped, partial list shown" : "Stopped"); }
+      else if (CHANNEL_ERRORS[code] && !SAMPLE_ERRORS[code]) { renderTopics(); setMeta("The channel could not be read", "error"); setHelp(CHANNEL_ERRORS[code], "error"); }
+      else { if (e && e.text) applyTopics(parseLines(e.text)); renderTopics(); setMeta("Topic ideas did not finish", "error"); setHelp(SAMPLE_ERRORS[code] || SAMPLE_ERRORS.upstream_error, "error"); }
+    } finally { stopTimer(); setBusy(false); ctl = null; }
+  }
+
+  form.addEventListener("submit", function (e) { e.preventDefault(); runTitles(); });
+  topicsBtn.addEventListener("click", runTopics);
+  calBtn.addEventListener("click", openCalibration);
+  stopBtn.addEventListener("click", function () { if (ctl) ctl.abort(); });
+  clearBtn.addEventListener("click", function () {
+    urlEl.value = ""; transcriptEl.value = ""; titlesEl.value = ""; topicEl.value = ""; setHelp(""); setNote("");
+    resetTitles(); state.phase = "idle"; state.topics = []; state.transcript = null;
+    showView("titles"); renderAll(); setMeta("Nothing scored yet");
+    remember(null, "", "", ""); urlEl.focus();
+  });
+  form.querySelectorAll('input[name="channel"]').forEach(function (r) {
+    r.addEventListener("change", function () { if (r.checked) $("h1-channel").textContent = CHANNELS[r.value].name; });
+  });
+  urlEl.addEventListener("input", function (e) {
+    urlEl.removeAttribute("aria-invalid"); if (urlNote.getAttribute("data-tone") === "error") setNote("");
+    var how = e && e.inputType;
+    if ((how === "insertFromPaste" || how === "insertFromDrop") && videoId(urlEl.value.trim()) && !ctl && sampleFn) setTimeout(runTitles, 0);
+  });
+
+  // ---------- per-viewer memory ----------
+  function remember(channel, topic, titles, url) {
+    try { localStorage.setItem("title-tester", JSON.stringify({ channel: channel, topic: topic, titles: titles, url: url })); } catch (e) { /* storage unavailable */ }
+  }
+  (function restore() {
+    try {
+      var saved = JSON.parse(localStorage.getItem("title-tester") || "null");
+      if (!saved) return;
+      if (saved.channel && $("ch-" + saved.channel)) { $("ch-" + saved.channel).checked = true; $("h1-channel").textContent = CHANNELS[saved.channel].name; }
+      if (typeof saved.topic === "string") topicEl.value = saved.topic;
+      if (typeof saved.titles === "string") titlesEl.value = saved.titles;
+      if (typeof saved.url === "string") urlEl.value = saved.url;
+      if (titlesEl.value || topicEl.value) moreEl.open = true;
+    } catch (e) { /* ignore */ }
+  })();
+
+  // ---------- capabilities ----------
+  window.__titleTester = { get state() { return state; }, set state(s) { state = s; }, get cal() { return cal; }, renderAll: renderAll, renderCal: renderCal, openCalibration: openCalibration, passes: passes, overallOf: overallOf };
+  showView("titles"); renderAll();
+  var NO_CLAUDE = "Scoring needs Claude. Open this page on claude.ai to score titles.";
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("sample").then(function (s) { sampleFn = s || null; if (!sampleFn) setHelp(NO_CLAUDE, "error"); }, function () { sampleFn = null; });
+    window.claude.use("db").then(function (d) { dbNs = d || null; loadTaste(); loadCal(); }, function () { dbNs = null; });
+    mcpReady = window.claude.use("mcp").then(function (m) {
+      mcpNs = m || null;
+      if (!mcpNs) { setNote("Reading a link works only when this page is opened from the Claude desktop app itself (its menu: Open in desktop app), not in a browser or the Code tab pane. Elsewhere, paste the transcript."); return null; }
+      return mcpNs.listTools(BROWSER).then(function (r) {
+        var listed = !!(r && r.servers && r.servers.some(function (s) { return s.server === BROWSER; }));
+        if (!listed) { mcpNs = null; setNote("Reading a link works only when this page is opened from the Claude desktop app itself (its menu: Open in desktop app), not in a browser or the Code tab pane. Elsewhere, paste the transcript."); }
+        return mcpNs;
+      }, function () { return mcpNs; /* keep it; the first call will say */ });
+    }, function () { mcpNs = null; return null; });
+  } else {
+    setHelp(NO_CLAUDE, "error");
+    setNote("Reading a link works only when this page is opened from the Claude desktop app itself (its menu: Open in desktop app), not in a browser or the Code tab pane. Elsewhere, paste the transcript.");
+  }
+})();
+</script>
